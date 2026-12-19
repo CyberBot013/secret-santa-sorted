@@ -1,4 +1,3 @@
-
 const {
     createEventId,
     createInviteCode
@@ -13,6 +12,10 @@ async function createEvent(input, eventRepository) {
         ? input.name.trim()
         : "";
 
+    const displayName = typeof input.displayName === "string"
+        ? input.displayName.trim()
+        : "";
+
     const organizerId = typeof input.organizerId === "string"
         ? input.organizerId.trim()
         : "";
@@ -23,27 +26,26 @@ async function createEvent(input, eventRepository) {
         input.currency || "INR"
     ).trim().toUpperCase();
 
-    // Validate event name
     if (name.length < 3 || name.length > 80) {
         throw new Error("Event name must be between 3 and 80 characters.");
     }
 
-    // Validate budget
+    if (displayName.length < 1 || displayName.length > 40) {
+        throw new Error("Display name must be between 1 and 40 characters.");
+    }
+
     if (!Number.isFinite(budget) || budget <= 0) {
         throw new Error("Budget must be a positive number.");
     }
 
-    // Validate organizer
     if (!organizerId) {
         throw new Error("Organizer ID is required.");
     }
 
-    // Validate currency
     if (!/^[A-Z]{3}$/.test(currency)) {
         throw new Error("Currency must be a valid three-letter code.");
     }
 
-    // Check repository
     if (
         !eventRepository ||
         typeof eventRepository.createEventIfCodeAvailable !== "function"
@@ -51,11 +53,11 @@ async function createEvent(input, eventRepository) {
         throw new Error("Event repository is not configured.");
     }
 
-    // Try generating a unique invite code
     for (let attempt = 0; attempt < 5; attempt++) {
         const event = {
             eventId: createEventId(),
             name,
+            displayName,
             budget,
             currency,
             organizerId,
@@ -64,8 +66,6 @@ async function createEvent(input, eventRepository) {
             createdAt: new Date().toISOString()
         };
 
-        // The repository must save the event and claim its invite
-        // code atomically, including the organizer's membership.
         const saved = await eventRepository
             .createEventIfCodeAvailable(event);
 

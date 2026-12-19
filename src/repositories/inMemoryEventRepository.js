@@ -1,4 +1,3 @@
-
 class InMemoryEventRepository {
     constructor() {
         this.events = new Map();
@@ -23,6 +22,7 @@ class InMemoryEventRepository {
         this.members.set(event.eventId, new Map([
             [event.organizerId, {
                 userId: event.organizerId,
+                displayName: event.displayName,
                 role: "ORGANIZER",
                 joinedAt: event.createdAt
             }]
@@ -46,7 +46,12 @@ class InMemoryEventRepository {
         return this.members.get(eventId)?.has(userId) ?? false;
     }
 
-    async addParticipantIfAbsent(eventId, userId) {
+    async getParticipant(eventId, userId) {
+        const participant = this.members.get(eventId)?.get(userId);
+        return participant ? { ...participant } : null;
+    }
+
+    async addParticipantIfAbsent(eventId, userId, displayName) {
         const event = this.events.get(eventId);
 
         if (!event) {
@@ -65,6 +70,7 @@ class InMemoryEventRepository {
 
         const participant = {
             userId,
+            displayName,
             role: "PARTICIPANT",
             joinedAt: new Date().toISOString()
         };
@@ -93,6 +99,7 @@ class InMemoryEventRepository {
         const eventMembers = this.members.get(eventId);
 
         if (!event || !eventMembers) return false;
+
         if (event.status !== "OPEN" || this.draws.has(eventId)) {
             return false;
         }
@@ -150,7 +157,6 @@ class InMemoryEventRepository {
         };
     }
 
-    // Get a participant's own wishlist.
     async getWishlist(eventId, userId) {
         if (!await this.isParticipant(eventId, userId)) {
             return null;
@@ -162,7 +168,6 @@ class InMemoryEventRepository {
         return items.map(item => ({ ...item }));
     }
 
-    // Add an item to a participant's wishlist.
     async addWishlistItem(eventId, userId, item) {
         if (!await this.isParticipant(eventId, userId)) {
             return false;
@@ -183,7 +188,6 @@ class InMemoryEventRepository {
         return true;
     }
 
-    // Update an existing wishlist item.
     async updateWishlistItem(eventId, userId, itemId, updates) {
         if (!await this.isParticipant(eventId, userId)) {
             return null;
@@ -202,7 +206,6 @@ class InMemoryEventRepository {
         return { ...item };
     }
 
-    // Delete a wishlist item.
     async deleteWishlistItem(eventId, userId, itemId) {
         if (!await this.isParticipant(eventId, userId)) {
             return false;
@@ -223,7 +226,6 @@ class InMemoryEventRepository {
         return true;
     }
 
-    // Retrieve the wishlist of the person assigned to the requester.
     async getWishlistForAssignedRecipient(eventId, giverId) {
         const event = this.events.get(eventId);
 

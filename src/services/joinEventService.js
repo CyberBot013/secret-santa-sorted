@@ -1,4 +1,3 @@
-
 async function joinEvent(input, eventRepository) {
     if (!input || typeof input !== "object") {
         throw new Error("Join details are required.");
@@ -12,12 +11,20 @@ async function joinEvent(input, eventRepository) {
         ? input.inviteCode.trim().toUpperCase()
         : "";
 
+    const displayName = typeof input.displayName === "string"
+        ? input.displayName.trim()
+        : "";
+
     if (!userId) {
         throw new Error("User ID is required.");
     }
 
     if (!inviteCode) {
         throw new Error("Invite code is required.");
+    }
+
+    if (displayName.length < 1 || displayName.length > 40) {
+        throw new Error("Display name must be between 1 and 40 characters.");
     }
 
     if (
@@ -36,7 +43,8 @@ async function joinEvent(input, eventRepository) {
 
     const result = await eventRepository.addParticipantIfAbsent(
         event.eventId,
-        userId
+        userId,
+        displayName
     );
 
     if (!result.added) {
@@ -54,7 +62,10 @@ async function joinEvent(input, eventRepository) {
     return {
         eventId: event.eventId,
         eventName: event.name,
-        participant: result.participant
+        participant: {
+            displayName: result.participant.displayName,
+            role: result.participant.role
+        }
     };
 }
 

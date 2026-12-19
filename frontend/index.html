@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<link rel="stylesheet" href="style.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Secret Santa, Sorted 🎄</title>
+
+
+</head>
+
+<body>
+
+<!-- ================= LOADER ================= -->
+
+<div id="loader">
+    <div class="loader-box">
+
+        <div class="winter-scene">
+
+            <div class="scene-snow"></div>
+            <div class="snow-ground"></div>
+
+            <div class="sleigh-journey">
+
+                <svg class="sleigh-svg" viewBox="0 0 420 190"
+                     xmlns="http://www.w3.org/2000/svg">
+
+                    <!-- Reins -->
+                    <path d="M105 85 Q180 60 245 85"
+                          fill="none" stroke="#754B35" stroke-width="2"/>
+
+                    <!-- Reindeer body - facing left -->
+                    <g transform="translate(150 0) scale(-1 1)">
+                        <ellipse cx="65" cy="82" rx="39" ry="17"
+                                 fill="#876047"/>
+
+                        <path d="M91 80 L107 59 L119 66 L108 91 Z"
+                              fill="#876047"/>
+
+                        <ellipse cx="119" cy="64" rx="15" ry="11"
+                                 fill="#9B7459"/>
+
+                        <circle cx="126" cy="63" r="2.5" fill="#28201B"/>
+                        <ellipse cx="132" cy="70" rx="4" ry="3"
+                                 fill="#604033"/>
+
+                        <!-- Antlers -->
+                        <path d="M114 54 Q104 38 110 25
+                                 M108 39 L97 32
+                                 M110 44 L121 31
+                                 M126 53 Q135 37 130 25
+                                 M132 39 L143 31"
+                              fill="none" stroke="#67442F"
+                              stroke-width="3.5" stroke-linecap="round"/>
+
+                        <!-- Front legs -->
+                        <g class="leg-front">
+                            <path d="M45 94 L38 123 L44 128"
+                                  fill="none" stroke="#67442F"
+                                  stroke-width="6" stroke-linecap="round"/>
+                        </g>
+
+                        <!-- Back legs -->
+                        <g class="leg-back">
+                            <path d="M79 94 L88 122 L82 128"
+                                  fill="none" stroke="#67442F"
+                                  stroke-width="6" stroke-linecap="round"/>
+                        </g>
+
+                        <path d="M35 76 Q68 95 102 77"
+                              fill="none" stroke="#B68A45" stroke-width="4"/>
+                    </g>
+
+                    <!-- Sleigh runners -->
+                    <path d="M230 139 Q300 162 382 138
+                             Q402 130 395 118"
+                          fill="none" stroke="#B68A45"
+                          stroke-width="5" stroke-linecap="round"/>
+
+                    <path d="M245 130 Q310 145 374 124"
+                          fill="none" stroke="#D0A75E" stroke-width="4"/>
+
+                    <!-- Sleigh body -->
+                    <path d="M240 91 Q300 77 365 96
+                             L387 75 Q393 114 369 136
+                             Q294 149 240 121 Z"
+                          fill="#8F2430"
+                          stroke="#C9A15B" stroke-width="4"/>
+
+                    <path d="M252 109 Q310 125 375 106"
+                          fill="none" stroke="#D7B36E" stroke-width="3"/>
+
+                    <!-- Gift sack -->
+                    <path d="M337 76 Q320 50 350 35
+                             Q380 39 386 74
+                             Q365 90 337 76 Z"
+                          fill="#365D46" stroke="#C9A15B" stroke-width="3"/>
+
+                    <!-- Santa -->
+                    <g class="santa-body">
+
+                        <path d="M278 91 Q266 61 289 54
+                                 Q316 53 325 91"
+                              fill="#A92734"/>
+
+                        <circle cx="295" cy="43" r="19"
+                                fill="#E9BE9D"/>
+
+                        <path d="M278 49 Q273 70 296 76
+                                 Q316 68 313 48
+                                 Q300 62 278 49"
+                              fill="#F5F1E9"/>
+
+                        <path d="M276 31 Q281 2 315 21
+                                 L320 37 Q298 28 276 37 Z"
+                              fill="#A92734"/>
+
+                        <path d="M276 34 Q297 26 317 39"
+                              stroke="#F5F1E9" stroke-width="7"
+                              stroke-linecap="round"/>
+
+                        <circle cx="315" cy="20" r="6" fill="#F5F1E9"/>
+
+                        <circle cx="302" cy="43" r="2" fill="#30231F"/>
+
+                        <path d="M311 65 Q332 71 340 87"
+                              fill="none" stroke="#A92734"
+                              stroke-width="10" stroke-linecap="round"/>
+
+                        <circle cx="340" cy="87" r="6" fill="#E9BE9D"/>
+
+                    </g>
+
+                </svg>
+
+            </div>
+        </div>
+
+        <h3 class="loader-message">Christmas magic is on its way...</h3>
+
+        <div class="loading-line"><span></span></div>
+
+    </div>
+</div>
+
+
+<!-- ================= WEBSITE ================= -->
+
+<div class="background"></div>
+<canvas id="website-snow"></canvas>
+
+<header class="navbar">
+    <div class="logo">🎄 Secret Santa, Sorted</div>
+
+    <nav>
+        <a href="#home">Home</a>
+        <a href="#about">About</a>
+        <a href="#features">Features</a>
+        <a href="#events">Events</a>
+    </nav>
+
+    <div class="nav-buttons">
+        <button class="login-btn">Login</button>
+        <button class="signup-btn">Get Started</button>
+    </div>
+</header>
+
+<section class="hero" id="home">
+    <p class="tagline">✨ A LITTLE MAGIC, A LOT OF GIVING ✨</p>
+
+    <h1>Make Christmas<br><span>Magical Again.</span></h1>
+
+    <p class="hero-description">
+        Bring your friends together, exchange gifts,
+        and create unforgettable Christmas memories.
+    </p>
+
+    <div class="hero-buttons">
+        <button class="primary-btn" id="create-event-btn">
+    🎁      Create an Event
+        </button>
+        <button class="secondary-btn" id="join-event-btn">
+            Join an Event
+        </button>
+    </div>
+
+    <p class="hero-footer">
+        Made for friends, families and festive surprises.
+    </p>
+</section>
+
+
+<!-- ================= EVENT DASHBOARD ================= -->
+
+<section class="dashboard-section" id="dashboard" hidden>
+
+    <div class="dashboard-heading">
+        <p class="section-label">🎄 YOUR SECRET SANTA EVENT</p>
+
+        <h2 id="dashboard-event-name">Your Event</h2>
+
+        <p id="dashboard-event-meta">
+            Your Christmas exchange starts here.
+        </p>
+
+        <span class="dashboard-status" id="dashboard-status">
+            OPEN
+        </span>
+    </div>
+
+    <div class="dashboard-invite">
+        <p>EVENT INVITE CODE</p>
+        <h3 id="dashboard-invite-code">--------</h3>
+        <p>Share this code with your friends!</p>
+    </div>
+
+    <div class="dashboard-grid">
+
+        <!-- Participants -->
+        <div class="dashboard-card">
+            <span>👥</span>
+            <h3>Participants</h3>
+
+            <p id="participant-count">Loading participants...</p>
+
+            <ul id="participant-list"></ul>
+
+            <button class="secondary-btn" id="refresh-participants-btn">
+                Refresh List
+            </button>
+        </div>
+
+        <!-- Organizer controls -->
+        <div class="dashboard-card">
+            <span>🎲</span>
+            <h3>Secret Santa Draw</h3>
+
+            <p>
+                Ready to find out who gives a gift to whom?
+            </p>
+
+            <button class="primary-btn" id="start-draw-btn">
+                Start the Draw 🎁
+            </button>
+
+            <p id="draw-message" aria-live="polite"></p>
+        </div>
+
+        <!-- Private assignment -->
+        <div class="dashboard-card">
+            <span>🤫</span>
+            <h3>Your Secret Assignment</h3>
+
+            <p>
+                Your recipient is waiting to be revealed.
+            </p>
+
+            <button class="primary-btn" id="reveal-assignment-btn">
+                Reveal My Recipient
+            </button>
+
+            <p id="assignment-result" aria-live="polite"></p>
+        </div>
+
+    </div>
+
+    <button class="secondary-btn" id="close-dashboard-btn">
+        ← Back to Home
+    </button>
+
+</section>
+
+<!-- ================= END DASHBOARD ================= -->
+
+<section class="content-section" id="about">
+    <p class="section-label">THE MAGIC OF GIVING</p>
+    <h2>What's Secret Santa?</h2>
+    <p>
+        A little mystery, a thoughtful gift, and a whole lot
+        of happiness. We make organising Secret Santa easy.
+    </p>
+</section>
+
+<section class="content-section" id="features">
+    <p class="section-label">MADE FOR THE HOLIDAYS</p>
+    <h2>Everything in One Place</h2>
+
+    <div class="horizontal-container">
+
+        <div class="feature-card">
+            <span>🎅</span>
+            <h3>Random Matching</h3>
+            <p>Let the Christmas magic choose your recipient.</p>
+        </div>
+
+        <div class="feature-card">
+            <span>🎁</span>
+            <h3>Gift Wishlists</h3>
+            <p>Discover what your friends would love.</p>
+        </div>
+
+        <div class="feature-card">
+            <span>💌</span>
+            <h3>Secret Assignments</h3>
+            <p>Keep every gift exchange a surprise.</p>
+        </div>
+
+        <div class="feature-card">
+            <span>🌍</span>
+            <h3>Celebrate Anywhere</h3>
+            <p>Connect with friends across different cities.</p>
+        </div>
+
+    </div>
+</section>
+
+<section class="content-section" id="events">
+    <p class="section-label">LET'S CELEBRATE</p>
+    <h2>Your Christmas Adventure Starts Here</h2>
+    <button class="primary-btn">Start Your Secret Santa 🎄</button>
+</section>
+
+<footer>
+    <p>Made with ❤️ and Christmas magic.</p>
+    <p>© 2026 Secret Santa, Sorted</p>
+</footer>
+
+
+<script type="module" src="script.js"></script>
+
+</body>
+</html>
+
+
+index html

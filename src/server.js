@@ -2,7 +2,9 @@ const {
     drawEvent,
     getMyAssignment
 } = require("./services/drawService");
+
 const http = require("node:http");
+
 const {
     addWishlistItem,
     getMyWishlist,
@@ -10,20 +12,24 @@ const {
     deleteWishlistItem,
     getAssignedRecipientWishlist
 } = require("./services/wishlistService");
+
 const { InMemoryEventRepository } = require("./repositories/inMemoryEventRepository");
 const { createEvent } = require("./services/eventService");
 const { joinEvent } = require("./services/joinEventService");
+
 const {
     getEventDetails,
     listEventParticipants
 } = require("./services/eventQueryService");
 
+const { authenticateRequest } = require("./middleware/cognitoAuth");
+
 const repository = new InMemoryEventRepository();
 
 const corsHeaders = {
     "Access-Control-Allow-Origin": "*",
-    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type, X-User-Id"
+    "Access-Control-Allow-Methods": "GET, POST, PATCH, DELETE, OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type, X-User-Id, Authorization"
 };
 
 function sendJSON(res, statusCode, payload) {
@@ -82,6 +88,7 @@ function getDemoUserId(req) {
 
     return typeof userId === "string" ? userId.trim() : "";
 }
+
 function getErrorStatus(error) {
     if (error.statusCode) return error.statusCode;
 
@@ -94,7 +101,9 @@ function getErrorStatus(error) {
 
     if (
         message.includes("already been completed") ||
-        message.includes("draw has not been completed")
+        message.includes("draw has not been completed") ||
+        message.includes("already a participant") ||
+        message.includes("event is closed")
     ) return 409;
 
     if (
@@ -104,34 +113,21 @@ function getErrorStatus(error) {
     ) return 404;
 
     if (
-        message.includes("already a participant") ||
-        message.includes("event is closed")
-    ) return 409;
-
-    if (
         message.includes("required") ||
         message.includes("must be") ||
         message.includes("budget") ||
         message.includes("currency") ||
-        message.includes("between")
-    ) return 400;
-    if (
-        message.includes("wishlist item not found") ||
-    message.includes("assignment not found") ||
-        message.includes("draw has not been completed")
-    ) return 404;
-
-    if (
+        message.includes("between") ||
         message.includes("item name") ||
         message.includes("description") ||
         message.includes("valid http") ||
         message.includes("update data") ||
         message.includes("at least one field") ||
-    message.includes("must be a string")
+        message.includes("must be a string")
     ) return 400;
+
     return 500;
 }
-
 
 function createAppServer() {
     return http.createServer(async (req, res) => {
@@ -139,13 +135,13 @@ function createAppServer() {
             const url = new URL(req.url, "http://localhost");
             const path = url.pathname;
 
-            // Allow browser preflight requests.
+            // Handle browser preflight requests.
             if (req.method === "OPTIONS") {
                 res.writeHead(204, corsHeaders);
                 return res.end();
             }
 
-            // Health check does not require a user ID.
+            // Health check does not require authentication.
             if (req.method === "GET" && path === "/api/v1/health") {
                 return sendSuccess(
                     res,
@@ -155,25 +151,32 @@ function createAppServer() {
                 );
             }
 
-            // Temporary demo identity. Cognito will replace this.
-            const userId = getDemoUserId(req);
+            // Authenticate using Cognito or temporary demo identity.
+            let userId;
 
-            if (!userId) {
-                return sendError(
-                    res,
-                    401,
-                    "Missing X-User-Id header."
-                );
+            if (process.env.AUTH_MODE === "cognito") {
+                userId = await authenticateRequest(req);
+            } else {
+                userId = getDemoUserId(req);
+
+                if (!userId) {
+                    return sendError(
+                        res,
+                        401,
+                        "Missing X-User-Id header."
+                    );
+                }
             }
 
-            // Create an event.
+            // CREATE EVENT
             if (req.method === "POST" && path === "/api/v1/events") {
                 const body = await readJSON(req);
 
                 const event = await createEvent(
                     {
                         ...body,
-                        organizerId: userId
+                        organizerId: userId,
+                        displayName: body.displayName
                     },
                     repository
                 );
@@ -186,7 +189,7 @@ function createAppServer() {
                 );
             }
 
-            // Join an event using an invite code.
+            // JOIN EVENT
             if (
                 req.method === "POST" &&
                 path === "/api/v1/events/join"
@@ -196,7 +199,8 @@ function createAppServer() {
                 const result = await joinEvent(
                     {
                         userId,
-                        inviteCode: body.inviteCode
+                        inviteCode: body.inviteCode,
+                        displayName: body.displayName
                     },
                     repository
                 );
@@ -231,29 +235,29 @@ function createAppServer() {
                 );
             }
 
-// GET MY PRIVATE ASSIGNMENT
-const assignmentMatch = path.match(
-    /^\/api\/v1\/events\/([^/]+)\/assignment\/me$/
-);
+            // GET MY PRIVATE ASSIGNMENT
+            const assignmentMatch = path.match(
+                /^\/api\/v1\/events\/([^/]+)\/assignment\/me$/
+            );
 
-if (req.method === "GET" && assignmentMatch) {
-    const eventId = decodeURIComponent(assignmentMatch[1]);
+            if (req.method === "GET" && assignmentMatch) {
+                const eventId = decodeURIComponent(assignmentMatch[1]);
 
-    const result = await getMyAssignment(
-        eventId,
-        userId,
-        repository
-    );
+                const result = await getMyAssignment(
+                    eventId,
+                    userId,
+                    repository
+                );
 
-    return sendSuccess(
-        res,
-        200,
-        result,
-        "Your assignment was retrieved successfully."
-    );
-}
+                return sendSuccess(
+                    res,
+                    200,
+                    result,
+                    "Your assignment was retrieved successfully."
+                );
+            }
 
-            // List participants.
+            // LIST PARTICIPANTS
             const participantsMatch = path.match(
                 /^\/api\/v1\/events\/([^/]+)\/participants$/
             );
@@ -275,7 +279,7 @@ if (req.method === "GET" && assignmentMatch) {
                 );
             }
 
-            // Get event details.
+            // GET EVENT DETAILS
             const eventMatch = path.match(
                 /^\/api\/v1\/events\/([^/]+)$/
             );
@@ -296,7 +300,7 @@ if (req.method === "GET" && assignmentMatch) {
                     "Event retrieved successfully."
                 );
             }
-                
+
             // GET MY WISHLIST
             const myWishlistMatch = path.match(
                 /^\/api\/v1\/events\/([^/]+)\/wishlist$/
@@ -304,9 +308,13 @@ if (req.method === "GET" && assignmentMatch) {
 
             if (req.method === "GET" && myWishlistMatch) {
                 const eventId = decodeURIComponent(myWishlistMatch[1]);
+
                 const result = await getMyWishlist(
-                    eventId, userId, repository
+                    eventId,
+                    userId,
+                    repository
                 );
+
                 return sendSuccess(res, 200, result);
             }
 
@@ -314,35 +322,15 @@ if (req.method === "GET" && assignmentMatch) {
             if (req.method === "POST" && myWishlistMatch) {
                 const eventId = decodeURIComponent(myWishlistMatch[1]);
                 const body = await readJSON(req);
+
                 const result = await addWishlistItem(
-                    eventId, userId, body, repository
+                    eventId,
+                    userId,
+                    body,
+                    repository
                 );
+
                 return sendSuccess(res, 201, result);
-            }
-
-            // UPDATE WISHLIST ITEM
-            const wishlistItemMatch = path.match(
-                /^\/api\/v1\/events\/([^/]+)\/wishlist\/([^/]+)$/
-            );
-
-            if (req.method === "PATCH" && wishlistItemMatch) {
-                const eventId = decodeURIComponent(wishlistItemMatch[1]);
-                const itemId = decodeURIComponent(wishlistItemMatch[2]);
-                const body = await readJSON(req);
-                const result = await updateWishlistItem(
-                    eventId, userId, itemId, body, repository
-                );
-                return sendSuccess(res, 200, result);
-            }
-
-            // DELETE WISHLIST ITEM
-            if (req.method === "DELETE" && wishlistItemMatch) {
-                const eventId = decodeURIComponent(wishlistItemMatch[1]);
-                const itemId = decodeURIComponent(wishlistItemMatch[2]);
-                const result = await deleteWishlistItem(
-                    eventId, userId, itemId, repository
-                );
-                return sendSuccess(res, 200, result);
             }
 
             // GET ASSIGNED RECIPIENT'S WISHLIST
@@ -352,9 +340,48 @@ if (req.method === "GET" && assignmentMatch) {
 
             if (req.method === "GET" && recipientWishlistMatch) {
                 const eventId = decodeURIComponent(recipientWishlistMatch[1]);
+
                 const result = await getAssignedRecipientWishlist(
-                    eventId, userId, repository
+                    eventId,
+                    userId,
+                    repository
                 );
+
+                return sendSuccess(res, 200, result);
+            }
+
+            // UPDATE OR DELETE WISHLIST ITEM
+            const wishlistItemMatch = path.match(
+                /^\/api\/v1\/events\/([^/]+)\/wishlist\/([^/]+)$/
+            );
+
+            if (req.method === "PATCH" && wishlistItemMatch) {
+                const eventId = decodeURIComponent(wishlistItemMatch[1]);
+                const itemId = decodeURIComponent(wishlistItemMatch[2]);
+                const body = await readJSON(req);
+
+                const result = await updateWishlistItem(
+                    eventId,
+                    userId,
+                    itemId,
+                    body,
+                    repository
+                );
+
+                return sendSuccess(res, 200, result);
+            }
+
+            if (req.method === "DELETE" && wishlistItemMatch) {
+                const eventId = decodeURIComponent(wishlistItemMatch[1]);
+                const itemId = decodeURIComponent(wishlistItemMatch[2]);
+
+                const result = await deleteWishlistItem(
+                    eventId,
+                    userId,
+                    itemId,
+                    repository
+                );
+
                 return sendSuccess(res, 200, result);
             }
 
@@ -371,6 +398,7 @@ if (req.method === "GET" && assignmentMatch) {
         }
     });
 }
+
 // Start server when this file is run directly.
 if (require.main === module) {
     const port = Number(process.env.PORT) || 3000;
@@ -380,6 +408,9 @@ if (require.main === module) {
         console.log("Secret Santa API is running!");
         console.log(`Local URL: http://localhost:${port}`);
         console.log(`Health check: http://localhost:${port}/api/v1/health`);
+        console.log(
+            `Authentication mode: ${process.env.AUTH_MODE || "demo"}`
+        );
     });
 }
 

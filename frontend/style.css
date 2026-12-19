@@ -1,0 +1,579 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background: #071914;
+    color: #F4EBDD;
+    overflow-x: hidden;
+}
+
+/* ================= LOADER ================= */
+
+#loader {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    background: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: opacity .8s ease, visibility .8s ease;
+}
+
+#loader.hide {
+    opacity: 0;
+    visibility: hidden;
+}
+
+.loader-box {
+    width: min(620px, 90vw);
+    text-align: center;
+}
+
+.winter-scene {
+    width: 100%;
+    height: 240px;
+    position: relative;
+    overflow: hidden;
+    border-radius: 12px;
+
+    background: linear-gradient(
+        to bottom,
+        #8FAFC9,
+        #C9DCE9 70%,
+        #EEF4F8
+    );
+
+    box-shadow: 0 8px 30px rgba(0,0,0,.12);
+}
+
+/* Snow falling inside scene */
+
+.scene-snow {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    pointer-events: none;
+
+    background-image:
+        radial-gradient(white 1.5px, transparent 2px),
+        radial-gradient(white 2px, transparent 2.5px),
+        radial-gradient(rgba(255,255,255,.7) 1px, transparent 1.5px);
+
+    background-size: 45px 45px, 80px 80px, 60px 60px;
+
+    animation: snowfall 5s linear infinite;
+}
+
+@keyframes snowfall {
+    to {
+        background-position: 25px 120px, -20px 150px, 15px 100px;
+    }
+}
+
+/* Snow-covered ground */
+
+.snow-ground {
+    position: absolute;
+    bottom: 0;
+    width: 100%;
+    height: 48px;
+    z-index: 4;
+
+    background: linear-gradient(
+        to bottom,
+        #ffffff,
+        #E5EEF5
+    );
+
+    border-radius: 50% 50% 0 0 / 20% 20% 0 0;
+}
+
+/* ================= SANTA JOURNEY ================= */
+
+.sleigh-journey {
+    position: absolute;
+    width: 420px;
+    height: 190px;
+    left: 0;
+    bottom: 23px;
+    z-index: 3;
+
+    animation: journey 5s linear forwards;
+}
+
+.sleigh-svg {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+}
+
+@keyframes journey {
+    from {
+        transform: translateX(680px);
+    }
+    to {
+        transform: translateX(-440px);
+    }
+}
+
+/* Santa's body movement */
+
+.santa-body {
+    transform-box: fill-box;
+    transform-origin: center bottom;
+    animation: santaBounce .65s ease-in-out infinite alternate;
+}
+
+@keyframes santaBounce {
+    from { transform: translateY(0); }
+    to { transform: translateY(-4px); }
+}
+
+/* Reindeer legs */
+
+.leg-front,
+.leg-back {
+    transform-box: fill-box;
+    transform-origin: top center;
+    animation: legRun .3s ease-in-out infinite alternate;
+}
+
+.leg-back {
+    animation-delay: .15s;
+}
+
+@keyframes legRun {
+    from { transform: rotate(-22deg); }
+    to { transform: rotate(22deg); }
+}
+
+/* Loader text */
+
+.loader-message {
+    color: #344C5B;
+    font-family: Georgia, serif;
+    font-size: 19px;
+    font-weight: normal;
+    margin-top: 20px;
+}
+
+.loading-line {
+    width: 220px;
+    height: 4px;
+    margin: 18px auto;
+    background: #E8E8E8;
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.loading-line span {
+    display: block;
+    width: 0;
+    height: 100%;
+    background: #A52D36;
+    animation: progress 5s linear forwards;
+}
+
+@keyframes progress {
+    to { width: 100%; }
+}
+
+/* ================= WEBSITE ================= */
+
+.background {
+    position: fixed;
+    inset: 0;
+    z-index: -2;
+
+    background: radial-gradient(
+        circle at 50% 20%,
+        #245342,
+        #102C23 40%,
+        #071914
+    );
+}
+
+.navbar {
+    width: 100%;
+    padding: 22px 6%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    position: absolute;
+    top: 0;
+    z-index: 10;
+}
+
+.logo {
+    font-size: 21px;
+    font-weight: bold;
+}
+
+nav {
+    display: flex;
+    gap: 30px;
+}
+
+nav a {
+    color: #F4EBDD;
+    text-decoration: none;
+    font-size: 14px;
+}
+
+nav a:hover {
+    color: #E8BC73;
+}
+
+button {
+    cursor: pointer;
+    border: none;
+    font-size: 14px;
+}
+
+.nav-buttons {
+    display: flex;
+    gap: 12px;
+}
+
+.login-btn {
+    background: transparent;
+    color: white;
+}
+
+.signup-btn,
+.primary-btn {
+    background: #A52D36;
+    color: white;
+    padding: 13px 22px;
+    border-radius: 30px;
+    transition: .3s;
+}
+
+.signup-btn:hover,
+.primary-btn:hover {
+    background: #C74750;
+    transform: translateY(-3px);
+}
+
+.hero {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 130px 20px 70px;
+}
+
+.tagline,
+.section-label {
+    color: #E8BC73;
+    letter-spacing: 3px;
+    font-size: 12px;
+    margin-bottom: 25px;
+}
+
+.hero h1 {
+    font-size: clamp(42px, 7vw, 82px);
+    line-height: 1.12;
+    margin-bottom: 25px;
+}
+
+.hero h1 span {
+    color: #E8BC73;
+}
+
+.hero-description {
+    max-width: 550px;
+    line-height: 1.8;
+    color: #D0DAD3;
+}
+
+.hero-buttons {
+    display: flex;
+    gap: 15px;
+    margin-top: 35px;
+    flex-wrap: wrap;
+    justify-content: center;
+}
+
+.secondary-btn {
+    background: transparent;
+    border: 1px solid #E8BC73;
+    color: #F4EBDD;
+    padding: 13px 22px;
+    border-radius: 30px;
+}
+
+.secondary-btn:hover {
+    background: #E8BC73;
+    color: #102C23;
+}
+
+.hero-footer {
+    margin-top: 55px;
+    font-size: 12px;
+    color: #B7C8BD;
+}
+
+.content-section {
+    min-height: 75vh;
+    padding: 110px 8%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+}
+
+.content-section h2 {
+    font-size: clamp(30px, 5vw, 48px);
+    margin-bottom: 25px;
+}
+
+.content-section > p:not(.section-label) {
+    max-width: 650px;
+    line-height: 1.8;
+    color: #D0DAD3;
+}
+
+.horizontal-container {
+    width: 100%;
+    display: flex;
+    gap: 22px;
+    overflow-x: auto;
+    padding: 30px 5px;
+    scroll-snap-type: x mandatory;
+}
+
+.feature-card {
+    flex: 0 0 280px;
+    min-height: 230px;
+    padding: 30px;
+    border: 1px solid #52715E;
+    border-radius: 18px;
+    background: rgba(255,255,255,.06);
+    scroll-snap-align: center;
+    transition: .3s;
+}
+
+.feature-card:hover {
+    transform: translateY(-8px);
+    background: rgba(255,255,255,.12);
+}
+
+.feature-card span {
+    font-size: 38px;
+}
+
+.feature-card h3 {
+    margin: 20px 0 12px;
+    color: #E8BC73;
+}
+
+.feature-card p {
+    color: #D0DAD3;
+    line-height: 1.6;
+}
+
+footer {
+    padding: 35px 20px;
+    text-align: center;
+    line-height: 2;
+    background: #04100C;
+    color: #C5D1C9;
+    font-size: 13px;
+}
+
+/* Website snowfall */
+
+#website-snow {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 5;
+}
+
+@media (max-width: 768px) {
+    .navbar {
+        padding: 20px;
+        flex-wrap: wrap;
+        gap: 18px;
+    }
+
+    nav {
+        width: 100%;
+        justify-content: center;
+        gap: 18px;
+    }
+
+    .nav-buttons {
+        display: none;
+    }
+
+    .content-section {
+        padding: 80px 20px;
+    }
+
+    .feature-card {
+        flex-basis: 250px;
+    }
+
+    .winter-scene {
+        height: 190px;
+    }
+
+    .sleigh-journey {
+        transform-origin: bottom left;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .scene-snow,
+    .sleigh-journey,
+    .santa-body,
+    .leg-front,
+    .leg-back,
+    .loading-line span {
+        animation: none;
+    }
+}
+
+/* ================= EVENT DASHBOARD ================= */
+
+.dashboard-section[hidden] {
+    display: none !important;
+}
+
+.dashboard-section {
+    min-height: 100vh;
+    padding: 120px 7% 80px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 35px;
+}
+
+.dashboard-heading h2 {
+    font-size: clamp(32px, 5vw, 48px);
+    margin-bottom: 15px;
+    color: #F4EBDD;
+}
+
+.dashboard-heading > p:not(.section-label) {
+    color: #D0DAD3;
+    line-height: 1.7;
+}
+
+.dashboard-status {
+    display: inline-block;
+    margin-top: 18px;
+    padding: 8px 20px;
+    border: 1px solid #E8BC73;
+    border-radius: 25px;
+    color: #E8BC73;
+    font-size: 12px;
+    letter-spacing: 2px;
+}
+
+.dashboard-invite {
+    width: min(450px, 100%);
+    padding: 25px;
+    border: 1px solid #B68A45;
+    border-radius: 18px;
+    background: rgba(255, 255, 255, 0.06);
+}
+
+.dashboard-invite p {
+    color: #D0DAD3;
+    font-size: 13px;
+    margin: 8px 0;
+}
+
+.dashboard-invite h3 {
+    color: #E8BC73;
+    font-size: 32px;
+    letter-spacing: 5px;
+    margin: 15px 0;
+}
+
+.dashboard-grid {
+    width: 100%;
+    max-width: 1100px;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 22px;
+    margin: 10px 0;
+}
+
+.dashboard-card {
+    padding: 30px 22px;
+    min-height: 270px;
+    border: 1px solid #52715E;
+    border-radius: 18px;
+    background: rgba(255, 255, 255, 0.06);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 15px;
+}
+
+.dashboard-card > span {
+    font-size: 38px;
+}
+
+.dashboard-card h3 {
+    color: #E8BC73;
+    font-size: 20px;
+}
+
+.dashboard-card p {
+    color: #D0DAD3;
+    line-height: 1.6;
+    font-size: 14px;
+}
+
+.dashboard-card ul {
+    list-style: none;
+    width: 100%;
+    color: #F4EBDD;
+    line-height: 2;
+    overflow-wrap: anywhere;
+}
+
+.dashboard-card button {
+    margin-top: auto;
+}
+
+#draw-message,
+#assignment-result {
+    overflow-wrap: anywhere;
+    max-width: 100%;
+}
+
+#close-dashboard-btn {
+    margin-top: 10px;
+}
+
+@media (max-width: 850px) {
+    .dashboard-grid {
+        grid-template-columns: 1fr;
+        max-width: 500px;
+    }
+
+    .dashboard-section {
+        padding: 110px 20px 60px;
+    }
+}

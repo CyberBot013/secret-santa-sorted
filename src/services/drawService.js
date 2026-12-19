@@ -37,7 +37,6 @@ async function drawEvent(eventId, userId, repository) {
         throw new Error("Could not save the draw.");
     }
 
-    // Never return the full assignments.
     return {
         eventId,
         status: "DRAWN",
@@ -75,9 +74,18 @@ async function getMyAssignment(eventId, userId, repository) {
         throw new Error("Assignment not found.");
     }
 
+    const recipient = await repository.getParticipant(
+        eventId,
+        assignment.recipientId
+    );
+
+    if (!recipient) {
+        throw new Error("Recipient not found.");
+    }
+
     return {
         eventId,
-        recipientId: assignment.recipientId
+        recipientName: recipient.displayName
     };
 }
 
