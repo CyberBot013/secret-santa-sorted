@@ -1,0 +1,259 @@
+
+const http = require("node:http");
+
+const { InMemoryEventRepository } = require("./repositories/inMemoryEventRepository");
+const { createEvent } = require("./services/eventService");
+const { joinEvent } = require("./services/joinEventService");
+const {
+    getEventDetails,
+    listEventParticipants
+} = require("./services/eventQueryService");
+
+const repository = new InMemoryEventRepository();
+
+const corsHeaders = {
+    "Access-Control-Allow-Origin": "*",
+    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type, X-User-Id"
+};
+
+function sendJSON(res, statusCode, payload) {
+    res.writeHead(statusCode, {
+        ...corsHeaders,
+        "Content-Type": "application/json"
+    });
+
+    res.end(JSON.stringify(payload));
+}
+
+function sendSuccess(res, statusCode, data, message) {
+    sendJSON(res, statusCode, {
+        success: true,
+        message,
+        data
+    });
+}
+
+function sendError(res, statusCode, message) {
+    sendJSON(res, statusCode, {
+        success: false,
+        message
+    });
+}
+
+async function readJSON(req) {
+    let body = "";
+    const maxSize = 1024 * 1024;
+
+    for await (const chunk of req) {
+        body += chunk;
+
+        if (Buffer.byteLength(body) > maxSize) {
+            const error = new Error("Request body is too large.");
+            error.statusCode = 413;
+            throw error;
+        }
+    }
+
+    if (!body.trim()) {
+        return {};
+    }
+
+    try {
+        return JSON.parse(body);
+    } catch {
+        const error = new Error("Invalid JSON request body.");
+        error.statusCode = 400;
+        throw error;
+    }
+}
+
+function getDemoUserId(req) {
+    const userId = req.headers["x-user-id"];
+
+    return typeof userId === "string" ? userId.trim() : "";
+}
+
+function getErrorStatus(error) {
+    if (error.statusCode) {
+        return error.statusCode;
+    }
+
+    const message = error.message.toLowerCase();
+
+    if (message.includes("not a member")) return 403;
+
+    if (
+        message.includes("not found") ||
+        message.includes("invalid invite code")
+    ) {
+        return 404;
+    }
+
+    if (
+        message.includes("already a participant") ||
+        message.includes("event is closed")
+    ) {
+        return 409;
+    }
+
+    if (
+        message.includes("required") ||
+        message.includes("must be") ||
+        message.includes("budget") ||
+        message.includes("currency") ||
+        message.includes("between")
+    ) {
+        return 400;
+    }
+
+    return 500;
+}
+
+function createAppServer() {
+    return http.createServer(async (req, res) => {
+        try {
+            const url = new URL(req.url, "http://localhost");
+            const path = url.pathname;
+
+            // Allow browser preflight requests.
+            if (req.method === "OPTIONS") {
+                res.writeHead(204, corsHeaders);
+                return res.end();
+            }
+
+            // Health check does not require a user ID.
+            if (req.method === "GET" && path === "/api/v1/health") {
+                return sendSuccess(
+                    res,
+                    200,
+                    { status: "healthy" },
+                    "Secret Santa backend is running!"
+                );
+            }
+
+            // Temporary demo identity. Cognito will replace this.
+            const userId = getDemoUserId(req);
+
+            if (!userId) {
+                return sendError(
+                    res,
+                    401,
+                    "Missing X-User-Id header."
+                );
+            }
+
+            // Create an event.
+            if (req.method === "POST" && path === "/api/v1/events") {
+                const body = await readJSON(req);
+
+                const event = await createEvent(
+                    {
+                        ...body,
+                        organizerId: userId
+                    },
+                    repository
+                );
+
+                return sendSuccess(
+                    res,
+                    201,
+                    event,
+                    "Event created successfully."
+                );
+            }
+
+            // Join an event using an invite code.
+            if (
+                req.method === "POST" &&
+                path === "/api/v1/events/join"
+            ) {
+                const body = await readJSON(req);
+
+                const result = await joinEvent(
+                    {
+                        userId,
+                        inviteCode: body.inviteCode
+                    },
+                    repository
+                );
+
+                return sendSuccess(
+                    res,
+                    200,
+                    result,
+                    "Joined event successfully."
+                );
+            }
+
+            // List participants.
+            const participantsMatch = path.match(
+                /^\/api\/v1\/events\/([^/]+)\/participants$/
+            );
+
+            if (req.method === "GET" && participantsMatch) {
+                const eventId = decodeURIComponent(participantsMatch[1]);
+
+                const participants = await listEventParticipants(
+                    eventId,
+                    userId,
+                    repository
+                );
+
+                return sendSuccess(
+                    res,
+                    200,
+                    participants,
+                    "Participants retrieved successfully."
+                );
+            }
+
+            // Get event details.
+            const eventMatch = path.match(
+                /^\/api\/v1\/events\/([^/]+)$/
+            );
+
+            if (req.method === "GET" && eventMatch) {
+                const eventId = decodeURIComponent(eventMatch[1]);
+
+                const event = await getEventDetails(
+                    eventId,
+                    userId,
+                    repository
+                );
+
+                return sendSuccess(
+                    res,
+                    200,
+                    event,
+                    "Event retrieved successfully."
+                );
+            }
+
+            return sendError(res, 404, "Endpoint not found.");
+
+        } catch (error) {
+            console.error("API error:", error.message);
+
+            return sendError(
+                res,
+                getErrorStatus(error),
+                error.message
+            );
+        }
+    });
+}
+
+// Start server when this file is run directly.
+if (require.main === module) {
+    const port = Number(process.env.PORT) || 3000;
+    const server = createAppServer();
+
+    server.listen(port, "0.0.0.0", () => {
+        console.log("Secret Santa API is running!");
+        console.log(`Local URL: http://localhost:${port}`);
+        console.log(`Health check: http://localhost:${port}/api/v1/health`);
+    });
+}
+
+module.exports = { createAppServer };
