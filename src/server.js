@@ -1,4 +1,7 @@
-
+const {
+    drawEvent,
+    getMyAssignment
+} = require("./services/drawService");
 const http = require("node:http");
 
 const { InMemoryEventRepository } = require("./repositories/inMemoryEventRepository");
@@ -73,29 +76,31 @@ function getDemoUserId(req) {
 
     return typeof userId === "string" ? userId.trim() : "";
 }
-
 function getErrorStatus(error) {
-    if (error.statusCode) {
-        return error.statusCode;
-    }
+    if (error.statusCode) return error.statusCode;
 
     const message = error.message.toLowerCase();
 
-    if (message.includes("not a member")) return 403;
+    if (
+        message.includes("not a member") ||
+        message.includes("only the event organizer")
+    ) return 403;
+
+    if (
+        message.includes("already been completed") ||
+        message.includes("draw has not been completed")
+    ) return 409;
 
     if (
         message.includes("not found") ||
-        message.includes("invalid invite code")
-    ) {
-        return 404;
-    }
+        message.includes("invalid invite code") ||
+        message.includes("assignment not found")
+    ) return 404;
 
     if (
         message.includes("already a participant") ||
         message.includes("event is closed")
-    ) {
-        return 409;
-    }
+    ) return 409;
 
     if (
         message.includes("required") ||
@@ -103,12 +108,11 @@ function getErrorStatus(error) {
         message.includes("budget") ||
         message.includes("currency") ||
         message.includes("between")
-    ) {
-        return 400;
-    }
+    ) return 400;
 
     return 500;
 }
+
 
 function createAppServer() {
     return http.createServer(async (req, res) => {
@@ -185,6 +189,50 @@ function createAppServer() {
                     "Joined event successfully."
                 );
             }
+
+            // START SECRET SANTA DRAW
+            const drawMatch = path.match(
+                /^\/api\/v1\/events\/([^/]+)\/draw$/
+            );
+
+            if (req.method === "POST" && drawMatch) {
+                const eventId = decodeURIComponent(drawMatch[1]);
+
+                const result = await drawEvent(
+                    eventId,
+                    userId,
+                    repository
+                );
+
+                return sendSuccess(
+                    res,
+                    200,
+                    result,
+                    "Secret Santa draw completed successfully."
+                );
+            }
+
+// GET MY PRIVATE ASSIGNMENT
+const assignmentMatch = path.match(
+    /^\/api\/v1\/events\/([^/]+)\/assignment\/me$/
+);
+
+if (req.method === "GET" && assignmentMatch) {
+    const eventId = decodeURIComponent(assignmentMatch[1]);
+
+    const result = await getMyAssignment(
+        eventId,
+        userId,
+        repository
+    );
+
+    return sendSuccess(
+        res,
+        200,
+        result,
+        "Your assignment was retrieved successfully."
+    );
+}
 
             // List participants.
             const participantsMatch = path.match(
