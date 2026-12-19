@@ -1,9 +1,11 @@
+
 class InMemoryEventRepository {
     constructor() {
         this.events = new Map();
         this.inviteCodes = new Map();
         this.members = new Map();
         this.draws = new Map();
+        this.wishlists = new Map();
     }
 
     async createEventIfCodeAvailable(event) {
@@ -86,7 +88,6 @@ class InMemoryEventRepository {
         );
     }
 
-    // Store the draw without exposing the full assignment map.
     async saveDraw(eventId, assignments) {
         const event = this.events.get(eventId);
         const eventMembers = this.members.get(eventId);
@@ -146,6 +147,102 @@ class InMemoryEventRepository {
         return {
             giverId,
             recipientId: assignmentMap.get(giverId)
+        };
+    }
+
+    // Get a participant's own wishlist.
+    async getWishlist(eventId, userId) {
+        if (!await this.isParticipant(eventId, userId)) {
+            return null;
+        }
+
+        const eventWishlists = this.wishlists.get(eventId);
+        const items = eventWishlists?.get(userId) ?? [];
+
+        return items.map(item => ({ ...item }));
+    }
+
+    // Add an item to a participant's wishlist.
+    async addWishlistItem(eventId, userId, item) {
+        if (!await this.isParticipant(eventId, userId)) {
+            return false;
+        }
+
+        if (!this.wishlists.has(eventId)) {
+            this.wishlists.set(eventId, new Map());
+        }
+
+        const eventWishlists = this.wishlists.get(eventId);
+
+        if (!eventWishlists.has(userId)) {
+            eventWishlists.set(userId, []);
+        }
+
+        eventWishlists.get(userId).push({ ...item });
+
+        return true;
+    }
+
+    // Update an existing wishlist item.
+    async updateWishlistItem(eventId, userId, itemId, updates) {
+        if (!await this.isParticipant(eventId, userId)) {
+            return null;
+        }
+
+        const items = this.wishlists.get(eventId)?.get(userId);
+
+        if (!items) return null;
+
+        const item = items.find(existing => existing.itemId === itemId);
+
+        if (!item) return null;
+
+        Object.assign(item, updates);
+
+        return { ...item };
+    }
+
+    // Delete a wishlist item.
+    async deleteWishlistItem(eventId, userId, itemId) {
+        if (!await this.isParticipant(eventId, userId)) {
+            return false;
+        }
+
+        const items = this.wishlists.get(eventId)?.get(userId);
+
+        if (!items) return false;
+
+        const index = items.findIndex(
+            item => item.itemId === itemId
+        );
+
+        if (index === -1) return false;
+
+        items.splice(index, 1);
+
+        return true;
+    }
+
+    // Retrieve the wishlist of the person assigned to the requester.
+    async getWishlistForAssignedRecipient(eventId, giverId) {
+        const event = this.events.get(eventId);
+
+        if (!event || event.status !== "DRAWN") {
+            return null;
+        }
+
+        const assignmentMap = this.draws.get(eventId);
+
+        if (!assignmentMap || !assignmentMap.has(giverId)) {
+            return null;
+        }
+
+        const recipientId = assignmentMap.get(giverId);
+        const items = this.wishlists.get(eventId)?.get(recipientId) ?? [];
+
+        return {
+            userId: recipientId,
+            items: items.map(item => ({ ...item }))
         };
     }
 }

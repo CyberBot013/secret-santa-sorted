@@ -3,7 +3,13 @@ const {
     getMyAssignment
 } = require("./services/drawService");
 const http = require("node:http");
-
+const {
+    addWishlistItem,
+    getMyWishlist,
+    updateWishlistItem,
+    deleteWishlistItem,
+    getAssignedRecipientWishlist
+} = require("./services/wishlistService");
 const { InMemoryEventRepository } = require("./repositories/inMemoryEventRepository");
 const { createEvent } = require("./services/eventService");
 const { joinEvent } = require("./services/joinEventService");
@@ -109,7 +115,20 @@ function getErrorStatus(error) {
         message.includes("currency") ||
         message.includes("between")
     ) return 400;
+    if (
+        message.includes("wishlist item not found") ||
+    message.includes("assignment not found") ||
+        message.includes("draw has not been completed")
+    ) return 404;
 
+    if (
+        message.includes("item name") ||
+        message.includes("description") ||
+        message.includes("valid http") ||
+        message.includes("update data") ||
+        message.includes("at least one field") ||
+    message.includes("must be a string")
+    ) return 400;
     return 500;
 }
 
@@ -277,6 +296,67 @@ if (req.method === "GET" && assignmentMatch) {
                     "Event retrieved successfully."
                 );
             }
+                
+            // GET MY WISHLIST
+            const myWishlistMatch = path.match(
+                /^\/api\/v1\/events\/([^/]+)\/wishlist$/
+            );
+
+            if (req.method === "GET" && myWishlistMatch) {
+                const eventId = decodeURIComponent(myWishlistMatch[1]);
+                const result = await getMyWishlist(
+                    eventId, userId, repository
+                );
+                return sendSuccess(res, 200, result);
+            }
+
+            // ADD WISHLIST ITEM
+            if (req.method === "POST" && myWishlistMatch) {
+                const eventId = decodeURIComponent(myWishlistMatch[1]);
+                const body = await readJSON(req);
+                const result = await addWishlistItem(
+                    eventId, userId, body, repository
+                );
+                return sendSuccess(res, 201, result);
+            }
+
+            // UPDATE WISHLIST ITEM
+            const wishlistItemMatch = path.match(
+                /^\/api\/v1\/events\/([^/]+)\/wishlist\/([^/]+)$/
+            );
+
+            if (req.method === "PATCH" && wishlistItemMatch) {
+                const eventId = decodeURIComponent(wishlistItemMatch[1]);
+                const itemId = decodeURIComponent(wishlistItemMatch[2]);
+                const body = await readJSON(req);
+                const result = await updateWishlistItem(
+                    eventId, userId, itemId, body, repository
+                );
+                return sendSuccess(res, 200, result);
+            }
+
+            // DELETE WISHLIST ITEM
+            if (req.method === "DELETE" && wishlistItemMatch) {
+                const eventId = decodeURIComponent(wishlistItemMatch[1]);
+                const itemId = decodeURIComponent(wishlistItemMatch[2]);
+                const result = await deleteWishlistItem(
+                    eventId, userId, itemId, repository
+                );
+                return sendSuccess(res, 200, result);
+            }
+
+            // GET ASSIGNED RECIPIENT'S WISHLIST
+            const recipientWishlistMatch = path.match(
+                /^\/api\/v1\/events\/([^/]+)\/wishlist\/recipient$/
+            );
+
+            if (req.method === "GET" && recipientWishlistMatch) {
+                const eventId = decodeURIComponent(recipientWishlistMatch[1]);
+                const result = await getAssignedRecipientWishlist(
+                    eventId, userId, repository
+                );
+                return sendSuccess(res, 200, result);
+            }
 
             return sendError(res, 404, "Endpoint not found.");
 
@@ -291,7 +371,6 @@ if (req.method === "GET" && assignmentMatch) {
         }
     });
 }
-
 // Start server when this file is run directly.
 if (require.main === module) {
     const port = Number(process.env.PORT) || 3000;
