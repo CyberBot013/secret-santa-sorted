@@ -1,3 +1,4 @@
+
 class InMemoryEventRepository {
     constructor() {
         this.events = new Map();
@@ -5,35 +6,37 @@ class InMemoryEventRepository {
         this.members = new Map();
         this.draws = new Map();
         this.wishlists = new Map();
+        this.notifications = new Map();
     }
 
-    async createEventIfCodeAvailable(event) {
-        const code = event.inviteCode.toUpperCase();
+    
+async createEventIfCodeAvailable(event) {
+    const code = event.inviteCode.trim().toUpperCase();
 
-        if (this.inviteCodes.has(code)) return false;
+    if (this.inviteCodes.has(code)) return false;
 
-        this.events.set(event.eventId, {
-            ...event,
-            inviteCode: code
-        });
+    this.events.set(event.eventId, {
+        ...event,
+        inviteCode: code
+    });
 
-        this.inviteCodes.set(code, event.eventId);
+    this.inviteCodes.set(code, event.eventId);
 
-        this.members.set(event.eventId, new Map([
-            [event.organizerId, {
-                userId: event.organizerId,
-                displayName: event.displayName,
-                role: "ORGANIZER",
-                joinedAt: event.createdAt
-            }]
-        ]));
+    this.members.set(event.eventId, new Map([
+        [event.organizerId, {
+            userId: event.organizerId,
+            displayName: event.displayName,
+            role: "ORGANIZER",
+            joinedAt: event.createdAt
+        }]
+    ]));
 
-        return true;
-    }
+    return true;
+}
+
 
     async findEventByInviteCode(code) {
         const eventId = this.inviteCodes.get(code.toUpperCase());
-
         return eventId ? this.getEventById(eventId) : null;
     }
 
@@ -94,16 +97,7 @@ class InMemoryEventRepository {
         );
     }
 
-    async saveDraw(eventId, assignments) {
-        const event = this.events.get(eventId);
-        const eventMembers = this.members.get(eventId);
-
-        if (!event || !eventMembers) return false;
-
-        if (event.status !== "OPEN" || this.draws.has(eventId)) {
-            return false;
-        }
-
+    validateAssignments(eventMembers, assignments) {
         if (
             !Array.isArray(assignments) ||
             assignments.length !== eventMembers.size
@@ -131,15 +125,53 @@ class InMemoryEventRepository {
             usedRecipients.add(recipientId);
         }
 
-        if (
-            assignmentMap.size !== eventMembers.size ||
-            usedRecipients.size !== eventMembers.size
-        ) {
+        return (
+            assignmentMap.size === eventMembers.size &&
+            usedRecipients.size === eventMembers.size
+        ) ? assignmentMap : false;
+    }
+
+    async saveDraw(eventId, assignments) {
+        const event = this.events.get(eventId);
+        const eventMembers = this.members.get(eventId);
+
+        if (!event || !eventMembers) return false;
+
+        if (event.status !== "OPEN" || this.draws.has(eventId)) {
             return false;
         }
 
+        const assignmentMap = this.validateAssignments(
+            eventMembers,
+            assignments
+        );
+
+        if (!assignmentMap) return false;
+
         this.draws.set(eventId, assignmentMap);
         event.status = "DRAWN";
+
+        return true;
+    }
+
+    async replaceDraw(eventId, assignments) {
+        const event = this.events.get(eventId);
+        const eventMembers = this.members.get(eventId);
+
+        if (!event || !eventMembers || event.status !== "DRAWN") {
+            return false;
+        }
+
+        if (eventMembers.size < 2) return false;
+
+        const assignmentMap = this.validateAssignments(
+            eventMembers,
+            assignments
+        );
+
+        if (!assignmentMap) return false;
+
+        this.draws.set(eventId, assignmentMap);
 
         return true;
     }
@@ -157,13 +189,86 @@ class InMemoryEventRepository {
         };
     }
 
+    async removeParticipant(eventId, userId) {
+        const event = this.events.get(eventId);
+        const eventMembers = this.members.get(eventId);
+
+        if (!event || !eventMembers || !eventMembers.has(userId)) {
+            return null;
+        }
+
+        const participant = eventMembers.get(userId);
+
+        eventMembers.delete(userId);
+
+        // Remove the departed member's wishlist.
+        this.wishlists.get(eventId)?.delete(userId);
+
+        // Remove any previous draw assignments.
+        this.draws.delete(eventId);
+
+        // If the organizer was the only member, close the event.
+        if (eventMembers.size === 0) {
+            event.status = "CLOSED";
+        } else if (event.status === "DRAWN") {
+            event.status = "OPEN";
+        }
+
+        return { ...participant };
+    }
+
+    async suspendDraw(eventId) {
+        const event = this.events.get(eventId);
+
+        if (!event) return false;
+
+        this.draws.delete(eventId);
+        event.status = "OPEN";
+
+        return true;
+    }
+
+    async addNotification(eventId, notification) {
+        if (!this.notifications.has(eventId)) {
+            this.notifications.set(eventId, []);
+        }
+
+        const entry = {
+            notificationId: require("node:crypto").randomUUID(),
+            createdAt: new Date().toISOString(),
+            ...notification
+        };
+
+        this.notifications.get(eventId).push(entry);
+
+        return { ...entry };
+    }
+
+    async getNotifications(eventId, after) {
+        if (!await this.getEventById(eventId)) return null;
+
+        const timestamp = after ? Date.parse(after) : 0;
+
+        if (!Number.isFinite(timestamp)) {
+            throw new Error("Invalid notification timestamp.");
+        }
+
+        return (this.notifications.get(eventId) || [])
+            .filter(item => Date.parse(item.createdAt) > timestamp)
+            .map(({ notificationId, message, type, createdAt }) => ({
+                notificationId,
+                message,
+                type,
+                createdAt
+            }));
+    }
+
     async getWishlist(eventId, userId) {
         if (!await this.isParticipant(eventId, userId)) {
             return null;
         }
 
-        const eventWishlists = this.wishlists.get(eventId);
-        const items = eventWishlists?.get(userId) ?? [];
+        const items = this.wishlists.get(eventId)?.get(userId) ?? [];
 
         return items.map(item => ({ ...item }));
     }
@@ -215,9 +320,7 @@ class InMemoryEventRepository {
 
         if (!items) return false;
 
-        const index = items.findIndex(
-            item => item.itemId === itemId
-        );
+        const index = items.findIndex(item => item.itemId === itemId);
 
         if (index === -1) return false;
 

@@ -1,4 +1,10 @@
 const {
+    leaveEvent,
+    removeParticipant,
+    getEventNotifications
+} = require("./services/participantService");
+require("dotenv").config();
+const {
     drawEvent,
     getMyAssignment
 } = require("./services/drawService");
@@ -100,11 +106,13 @@ function getErrorStatus(error) {
     ) return 403;
 
     if (
-        message.includes("already been completed") ||
-        message.includes("draw has not been completed") ||
-        message.includes("already a participant") ||
-        message.includes("event is closed")
-    ) return 409;
+    message.includes("already been completed") ||
+    message.includes("draw has not been completed") ||
+    message.includes("already a participant") ||
+    message.includes("event is closed") ||
+    message.includes("organizer cannot leave") ||
+    message.includes("could not reshuffle")
+) return 409;
 
     if (
         message.includes("not found") ||
@@ -278,7 +286,65 @@ function createAppServer() {
                     "Participants retrieved successfully."
                 );
             }
+            // LEAVE EVENT
+const leaveMatch = path.match(
+    /^\/api\/v1\/events\/([^/]+)\/leave$/
+);
 
+if (req.method === "POST" && leaveMatch) {
+    const eventId = decodeURIComponent(leaveMatch[1]);
+
+    const result = await leaveEvent(
+        eventId,
+        userId,
+        repository
+    );
+
+    return sendSuccess(res, 200, result, "You left the event.");
+}
+
+// REMOVE PARTICIPANT (ORGANIZER ONLY)
+const removeMatch = path.match(
+    /^\/api\/v1\/events\/([^/]+)\/participants\/([^/]+)$/
+);
+
+if (req.method === "DELETE" && removeMatch) {
+    const eventId = decodeURIComponent(removeMatch[1]);
+    const targetUserId = decodeURIComponent(removeMatch[2]);
+
+    const result = await removeParticipant(
+        eventId,
+        targetUserId,
+        userId,
+        repository
+    );
+
+    return sendSuccess(
+        res,
+        200,
+        result,
+        "Participant removed successfully."
+    );
+}
+
+// GET EVENT NOTIFICATIONS
+const notificationsMatch = path.match(
+    /^\/api\/v1\/events\/([^/]+)\/notifications$/
+);
+
+if (req.method === "GET" && notificationsMatch) {
+    const eventId = decodeURIComponent(notificationsMatch[1]);
+    const after = url.searchParams.get("after") || "";
+
+    const result = await getEventNotifications(
+        eventId,
+        userId,
+        after,
+        repository
+    );
+
+    return sendSuccess(res, 200, result);
+}
             // GET EVENT DETAILS
             const eventMatch = path.match(
                 /^\/api\/v1\/events\/([^/]+)$/
@@ -415,3 +481,4 @@ if (require.main === module) {
 }
 
 module.exports = { createAppServer };
+

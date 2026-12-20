@@ -306,6 +306,10 @@ function showCustomFormModal({ title, description, fields }) {
             input.placeholder = field.placeholder || "";
             input.required = field.required !== false;
 
+            if (field.value !== undefined && field.value !== null) {
+                input.value = String(field.value);
+            }
+
             if (field.maxLength) {
                 input.maxLength = field.maxLength;
             }
@@ -346,33 +350,28 @@ function showCustomFormModal({ title, description, fields }) {
         const continueButton = document.createElement("button");
         continueButton.className = "ss-name-button ss-name-continue";
         continueButton.type = "submit";
-        continueButton.textContent = "Continue →";
+        continueButton.textContent = "Continue";
 
         actions.append(cancelButton, continueButton);
         form.append(error, actions);
         dialog.append(kicker, heading, detail, form);
         overlay.appendChild(dialog);
+        document.body.appendChild(overlay);
 
-        let finished = false;
+        let settled = false;
 
-        const close = value => {
-            if (finished) return;
-
-            finished = true;
-            document.removeEventListener("keydown", onKeyDown);
-
-            overlay.classList.remove("ss-visible");
-
-            setTimeout(() => overlay.remove(), 200);
-
+        const finish = value => {
+            if (settled) return;
+            settled = true;
+            overlay.remove();
             resolve(value);
         };
 
-        const onKeyDown = event => {
-            if (event.key === "Escape") {
-                close(null);
-            }
-        };
+        cancelButton.addEventListener("click", () => finish(null));
+
+        overlay.addEventListener("click", event => {
+            if (event.target === overlay) finish(null);
+        });
 
         form.addEventListener("submit", event => {
             event.preventDefault();
@@ -380,56 +379,44 @@ function showCustomFormModal({ title, description, fields }) {
             const values = {};
 
             for (const field of fields) {
-                const rawValue = inputs[field.name].value.trim();
+                const value = inputs[field.name].value.trim();
 
-                if (field.required !== false && !rawValue) {
-                    error.textContent =
+                if (field.required !== false && !value) {
+                    error.textContent = field.validationMessage ||
                         `Please enter ${field.label.toLowerCase()}.`;
-
                     inputs[field.name].focus();
                     return;
                 }
 
-                if (field.type === "number") {
-                    const number = Number(rawValue);
+                if (field.type === "number" && value) {
+                    const number = Number(value);
 
-                    if (
-                        rawValue &&
-                        (
-                            !Number.isFinite(number) ||
-                            (field.min !== undefined && number < field.min)
-                        )
-                    ) {
+                    if (!Number.isFinite(number) ||
+                        (field.min !== undefined && number < field.min)) {
                         error.textContent = field.validationMessage ||
                             `Please enter a valid ${field.label.toLowerCase()}.`;
-
                         inputs[field.name].focus();
                         return;
                     }
-
-                    values[field.name] = number;
-                } else {
-                    values[field.name] = rawValue;
                 }
+
+                values[field.name] = value;
             }
 
-            close(values);
+            finish(values);
         });
 
-        cancelButton.addEventListener("click", () => close(null));
-
-        overlay.addEventListener("click", event => {
-            if (event.target === overlay) {
-                close(null);
+        document.addEventListener("keydown", function escapeHandler(event) {
+            if (event.key === "Escape" && !settled) {
+                document.removeEventListener("keydown", escapeHandler);
+                finish(null);
             }
         });
-
-        document.addEventListener("keydown", onKeyDown);
-        document.body.appendChild(overlay);
 
         requestAnimationFrame(() => {
             overlay.classList.add("ss-visible");
-            inputs[fields[0].name]?.focus();
+            const firstInput = Object.values(inputs)[0];
+            firstInput?.focus();
         });
     });
 }
@@ -440,79 +427,64 @@ function showCustomFormModal({ title, description, fields }) {
 
 function showDashboard() {
     const dashboard = document.getElementById("dashboard");
-
-    if (!dashboard) {
-        alert("Dashboard section is missing from index.html.");
-        return;
-    }
+    if (!dashboard) return;
 
     dashboard.hidden = false;
-    dashboard.scrollIntoView({ behavior: "smooth" });
+
+    document.getElementById("home")?.scrollIntoView({
+        behavior: "smooth",
+        block: "start"
+    });
+
+    setTimeout(() => {
+        dashboard.scrollIntoView({
+            behavior: "smooth",
+            block: "start"
+        });
+    }, 100);
 }
 
 function setDashboardMessage(elementId, message) {
     const element = document.getElementById(elementId);
-
-    if (element) {
-        element.textContent = message;
-    }
+    if (element) element.textContent = message;
 }
 
-function updateDashboardDetails() {
-    if (!currentEvent) return;
+function updateDashboardDetails(data, inviteCode) {
+    currentEvent = data;
 
-    setDashboardMessage(
-        "dashboard-event-name",
-        currentEvent.name || currentEvent.eventName || "Your Event"
-    );
+    document.getElementById("dashboard-event-name").textContent =
+        data.name || "Your Secret Santa Event";
 
-    const budget = currentEvent.budget;
-    const currency = currentEvent.currency || "INR";
+    document.getElementById("dashboard-event-meta").textContent =
+        `Budget: ${data.budget ? `₹${data.budget}` : "Not specified"}`;
 
-    setDashboardMessage(
-        "dashboard-event-meta",
-        budget
-            ? `Gift budget: ${currency} ${budget}`
-            : "Your Christmas exchange starts here."
-    );
+    document.getElementById("dashboard-status").textContent =
+        data.status || "OPEN";
 
-    setDashboardMessage(
-        "dashboard-status",
-        currentEvent.status || "OPEN"
-    );
+    const code = inviteCode || data.inviteCode || currentInviteCode;
 
-    const inviteElement = document.getElementById("dashboard-invite-code");
+    document.getElementById("dashboard-invite-code").textContent =
+        code || "--------";
 
-    if (inviteElement) {
-        inviteElement.textContent = currentInviteCode || "JOINED";
-    }
+    if (code) currentInviteCode = code;
 
-    const drawButton = document.getElementById("start-draw-btn");
+    // Show the Leave Event button only to non-organizers.
+    const leaveButton = document.getElementById("leave-event-btn");
 
-    if (drawButton) {
-        const isOrganizer = currentEvent.organizerId === currentUserId;
-        drawButton.hidden = !isOrganizer;
+    if (leaveButton) {
+        leaveButton.hidden = data.organizerId === currentUserId;
     }
 }
-
-// ================================================
-// LOAD EVENT DETAILS
-// ================================================
 
 async function loadEventDetails() {
     if (!currentEventId) return;
 
-    currentEvent = await apiRequest(
+    const data = await apiRequest(
         `/api/v1/events/${encodeURIComponent(currentEventId)}`
     );
 
-    updateDashboardDetails();
-    await loadParticipants();
+    updateDashboardDetails(data, currentInviteCode);
 }
-
-// ================================================
-// LOAD PARTICIPANTS
-// ================================================
 
 async function loadParticipants() {
     if (!currentEventId) return;
@@ -546,17 +518,63 @@ async function loadParticipants() {
 
         list.replaceChildren();
 
+        const isOrganizer =
+            currentEvent?.organizerId === currentUserId;
+
         safeParticipants.forEach((participant, index) => {
             const item = document.createElement("li");
+
+            const name = participant.displayName ||
+                `Participant ${index + 1}`;
 
             const role = participant.role === "ORGANIZER"
                 ? " (Organizer)"
                 : "";
 
-            const name = participant.displayName ||
-                `Participant ${index + 1}`;
+            const nameSpan = document.createElement("span");
+            nameSpan.textContent = `${name}${role}`;
+            item.appendChild(nameSpan);
 
-            item.textContent = `${name}${role}`;
+            // Only the organizer can remove other participants.
+            // The organizer cannot remove themselves.
+            if (
+                isOrganizer &&
+                participant.userId &&
+                participant.userId !== currentUserId
+            ) {
+                const removeButton = document.createElement("button");
+
+                removeButton.textContent = "Remove";
+                removeButton.className = "secondary-btn";
+
+                removeButton.addEventListener("click", async () => {
+                    const confirmed = confirm(
+                        `Are you sure you want to remove ${name} from this event?`
+                    );
+
+                    if (!confirmed) return;
+
+                    removeButton.disabled = true;
+
+                    try {
+                        await apiRequest(
+                            `/api/v1/events/${encodeURIComponent(currentEventId)}/participants/${encodeURIComponent(participant.userId)}`,
+                            { method: "DELETE" }
+                        );
+
+                        alert(`${name} has been removed from the event.`);
+
+                        await loadEventDetails();
+
+                    } catch (error) {
+                        alert(`Could not remove participant: ${error.message}`);
+                        removeButton.disabled = false;
+                    }
+                });
+
+                item.appendChild(removeButton);
+            }
+
             list.appendChild(item);
         });
 
@@ -568,84 +586,67 @@ async function loadParticipants() {
     }
 }
 
-// ================================================
-// OPEN EVENT DASHBOARD
-// ================================================
-
-async function openEventDashboard(eventId, inviteCode = null) {
-    if (!eventId) {
-        throw new Error("The server did not return an event ID.");
-    }
-
-    const user = await getCurrentUser();
-    const session = await fetchAuthSession();
-    const claims = session.tokens?.idToken?.payload;
-
-    currentUserId = claims?.sub || user.userId;
-
-    if (!currentUserId) {
-        throw new Error("Could not identify the signed-in account. Please sign in again.");
-    }
-
+async function openEventDashboard(eventId, inviteCode) {
     currentEventId = eventId;
-    currentInviteCode = inviteCode;
+    currentInviteCode = inviteCode || currentInviteCode;
 
-    sessionStorage.setItem("currentEventId", String(eventId));
-    sessionStorage.setItem("currentEventUserId", String(currentUserId));
+    sessionStorage.setItem("currentEventId", eventId);
 
-    if (inviteCode) {
-        sessionStorage.setItem("currentInviteCode", inviteCode);
-    } else {
-        sessionStorage.removeItem("currentInviteCode");
+    if (currentUserId) {
+        sessionStorage.setItem("currentEventUserId", currentUserId);
+    }
+
+    if (currentInviteCode) {
+        sessionStorage.setItem("currentInviteCode", currentInviteCode);
     }
 
     showDashboard();
 
-    setDashboardMessage(
-        "dashboard-event-name",
-        "Loading event..."
-    );
-
     try {
         await loadEventDetails();
+        await loadParticipants();
+        await loadMyWishlist();
     } catch (error) {
         console.error("Dashboard loading error:", error);
-        alert(error.message);
+    }
+}
 
-        const dashboard = document.getElementById("dashboard");
+async function restorePreviousEvent() {
+    if (restoringDashboard || !currentUserId) return;
 
-        if (dashboard) {
-            dashboard.hidden = true;
-        }
+    const savedEventId = sessionStorage.getItem("currentEventId");
+    const savedUserId = sessionStorage.getItem("currentEventUserId");
+
+    if (!savedEventId || savedUserId !== currentUserId) return;
+
+    restoringDashboard = true;
+    currentEventId = savedEventId;
+    currentInviteCode = sessionStorage.getItem("currentInviteCode");
+
+    try {
+        await openEventDashboard(currentEventId, currentInviteCode);
+    } catch (error) {
+        console.error("Could not restore previous event:", error);
+    } finally {
+        restoringDashboard = false;
     }
 }
 
 // ================================================
-// RESTORE PREVIOUS EVENT AFTER RELOAD
+// GET CURRENT USER
 // ================================================
 
-async function restorePreviousEvent() {
-    if (restoringDashboard || currentEventId) return;
-
-    const savedEventId = sessionStorage.getItem("currentEventId");
-    const savedUserId = sessionStorage.getItem("currentEventUserId");
-    const savedInviteCode = sessionStorage.getItem("currentInviteCode");
-
-    if (!savedEventId) return;
-
-    if (savedUserId !== currentUserId) {
-        sessionStorage.removeItem("currentEventId");
-        sessionStorage.removeItem("currentEventUserId");
-        sessionStorage.removeItem("currentInviteCode");
-        return;
-    }
-
-    restoringDashboard = true;
-
+async function ensureSignedIn() {
     try {
-        await openEventDashboard(savedEventId, savedInviteCode);
-    } finally {
-        restoringDashboard = false;
+        const user = await getCurrentUser();
+        const session = await fetchAuthSession();
+        const claims = session.tokens?.idToken?.payload;
+
+        currentUserId = claims?.sub || user.userId;
+        return user;
+    } catch {
+        await signInWithRedirect();
+        return null;
     }
 }
 
@@ -657,11 +658,12 @@ document.getElementById("create-event-btn")?.addEventListener(
     "click",
     async () => {
         try {
-            await getCurrentUser();
+            const user = await ensureSignedIn();
+            if (!user) return;
 
             const formValues = await showCustomFormModal({
                 title: "Create your Secret Santa event",
-                description: "Set up the exchange details and choose the name your friends will see.",
+                description: "Set up your gift exchange and invite your friends.",
                 fields: [
                     {
                         name: "displayName",
@@ -739,7 +741,8 @@ document.getElementById("join-event-btn")?.addEventListener(
     "click",
     async () => {
         try {
-            await getCurrentUser();
+            const user = await ensureSignedIn();
+            if (!user) return;
 
             const formValues = await showCustomFormModal({
                 title: "Join a Secret Santa event",
@@ -851,6 +854,274 @@ document.getElementById("start-draw-btn")
             button.textContent = "Start the Draw 🎁";
         }
     });
+
+// ================================================
+// GIFT WISHLISTS
+// ================================================
+
+function wishlistEndpoint(suffix = "") {
+    return `/api/v1/events/${encodeURIComponent(currentEventId)}/wishlist${suffix}`;
+}
+
+function createWishlistItemElement(item, editable) {
+    const li = document.createElement("li");
+    li.className = "wishlist-item";
+
+    const details = document.createElement("div");
+    details.className = "wishlist-item-details";
+
+    const name = document.createElement("h4");
+    name.textContent = item.name || "Unnamed gift";
+
+    details.appendChild(name);
+
+    if (item.description) {
+        const description = document.createElement("p");
+        description.textContent = item.description;
+        details.appendChild(description);
+    }
+
+    if (item.url) {
+        const link = document.createElement("a");
+        link.href = item.url;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.textContent = "View gift link ↗";
+        details.appendChild(link);
+    }
+
+    li.appendChild(details);
+
+    if (editable) {
+        const actions = document.createElement("div");
+        actions.className = "wishlist-item-actions";
+
+        const editButton = document.createElement("button");
+        editButton.type = "button";
+        editButton.className = "wishlist-small-btn";
+        editButton.textContent = "Edit";
+        editButton.addEventListener("click", () => editWishlistItem(item));
+
+        const deleteButton = document.createElement("button");
+        deleteButton.type = "button";
+        deleteButton.className = "wishlist-small-btn wishlist-delete-btn";
+        deleteButton.textContent = "Delete";
+        deleteButton.addEventListener("click", () => removeWishlistItem(item));
+
+        actions.append(editButton, deleteButton);
+        li.appendChild(actions);
+    }
+
+    return li;
+}
+
+function renderWishlistItems(container, items, editable) {
+    container.replaceChildren();
+
+    if (!Array.isArray(items) || items.length === 0) {
+        const empty = document.createElement("li");
+        empty.className = "wishlist-empty";
+        empty.textContent = "No wishlist items added yet.";
+        container.appendChild(empty);
+        return;
+    }
+
+    items.forEach(item => {
+        container.appendChild(createWishlistItemElement(item, editable));
+    });
+}
+
+async function loadMyWishlist() {
+    if (!currentEventId) return;
+
+    const list = document.getElementById("my-wishlist-list");
+    if (!list) return;
+
+    list.innerHTML = '<li class="wishlist-empty">Loading your wishlist...</li>';
+
+    try {
+        const data = await apiRequest(wishlistEndpoint());
+        renderWishlistItems(list, data.items, true);
+    } catch (error) {
+        list.innerHTML = "";
+        const item = document.createElement("li");
+        item.className = "wishlist-empty";
+        item.textContent = error.message;
+        list.appendChild(item);
+    }
+}
+
+async function addWishlistItem() {
+    if (!currentEventId) return;
+
+    const formValues = await showCustomFormModal({
+        title: "Add a wishlist item",
+        description: "Give your Secret Santa a little inspiration.",
+        fields: [
+            {
+                name: "name",
+                label: "Gift name",
+                placeholder: "e.g. A sketchbook",
+                maxLength: 100
+            },
+            {
+                name: "description",
+                label: "Description (optional)",
+                placeholder: "Colour, size, or other details",
+                maxLength: 300,
+                required: false
+            },
+            {
+                name: "url",
+                label: "Gift link (optional)",
+                placeholder: "https://example.com",
+                maxLength: 500,
+                required: false
+            }
+        ]
+    });
+
+    if (!formValues) return;
+
+    try {
+        await apiRequest(wishlistEndpoint(), {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify(formValues)
+        });
+
+        await loadMyWishlist();
+        setDashboardMessage("my-wishlist-message", "Gift added to your wishlist!");
+
+    } catch (error) {
+        setDashboardMessage("my-wishlist-message", error.message);
+    }
+}
+
+async function editWishlistItem(item) {
+    const formValues = await showCustomFormModal({
+        title: "Edit wishlist item",
+        description: "Update the details of this gift.",
+        fields: [
+            {
+                name: "name",
+                label: "Gift name",
+                placeholder: "Gift name",
+                value: item.name,
+                maxLength: 100
+            },
+            {
+                name: "description",
+                label: "Description (optional)",
+                placeholder: "Add details",
+                value: item.description || "",
+                maxLength: 300,
+                required: false
+            },
+            {
+                name: "url",
+                label: "Gift link (optional)",
+                placeholder: "https://example.com",
+                value: item.url || "",
+                maxLength: 500,
+                required: false
+            }
+        ]
+    });
+
+    if (!formValues) return;
+
+    try {
+        await apiRequest(
+            wishlistEndpoint(`/${encodeURIComponent(item.itemId)}`),
+            {
+                method: "PATCH",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(formValues)
+            }
+        );
+
+        await loadMyWishlist();
+        setDashboardMessage("my-wishlist-message", "Wishlist item updated.");
+
+    } catch (error) {
+        setDashboardMessage("my-wishlist-message", error.message);
+    }
+}
+
+async function removeWishlistItem(item) {
+    if (!currentEventId || !confirm(`Remove “${item.name}” from your wishlist?`)) return;
+
+    try {
+        await apiRequest(
+            wishlistEndpoint(`/${encodeURIComponent(item.itemId)}`),
+            {
+                method: "DELETE"
+            }
+        );
+
+        await loadMyWishlist();
+        setDashboardMessage("my-wishlist-message", "Item removed from your wishlist.");
+
+    } catch (error) {
+        setDashboardMessage("my-wishlist-message", error.message);
+    }
+}
+
+async function loadRecipientWishlist() {
+    if (!currentEventId) return;
+
+    const content = document.getElementById("recipient-wishlist-content");
+    const button = document.getElementById("view-recipient-wishlist-btn");
+
+    setDashboardMessage(
+        "recipient-wishlist-message",
+        "Loading recipient wishlist..."
+    );
+
+    button.disabled = true;
+    button.textContent = "Loading...";
+
+    try {
+        const data = await apiRequest(wishlistEndpoint("/recipient"));
+
+        const heading = document.createElement("h4");
+        heading.className = "recipient-name";
+        heading.textContent =
+            `${data.recipientName || data.displayName || "Your recipient"}'s wishlist`;
+
+        const list = document.createElement("ul");
+        list.className = "wishlist-list";
+
+        renderWishlistItems(list, data.items, false);
+        content.replaceChildren(heading, list);
+
+        setDashboardMessage(
+            "recipient-wishlist-message",
+            "Keep it secret. Make their day. 🎄"
+        );
+
+    } catch (error) {
+        setDashboardMessage("recipient-wishlist-message", error.message);
+
+    } finally {
+        button.disabled = false;
+        button.textContent = "View Recipient's Wishlist";
+    }
+}
+
+document.getElementById("add-wishlist-item-btn")
+    ?.addEventListener("click", addWishlistItem);
+
+document.getElementById("refresh-wishlist-btn")
+    ?.addEventListener("click", loadMyWishlist);
+
+document.getElementById("view-recipient-wishlist-btn")
+    ?.addEventListener("click", loadRecipientWishlist);
 
 // ================================================
 // REVEAL PRIVATE ASSIGNMENT
@@ -1150,3 +1421,54 @@ document.querySelector(".signup-btn")?.addEventListener(
         }
     }
 );
+const leaveEventButton = document.getElementById("leave-event-btn");
+
+if (leaveEventButton) {
+    leaveEventButton.addEventListener("click", async () => {
+        if (!currentEventId || !currentEvent) return;
+
+        const isOrganizer =
+            currentEvent.organizerId === currentUserId;
+
+        if (isOrganizer) {
+            alert("The organizer cannot leave while managing this event.");
+            return;
+        }
+
+        const confirmed = confirm(
+            "Are you sure you want to leave this Secret Santa event?"
+        );
+
+        if (!confirmed) return;
+
+        leaveEventButton.disabled = true;
+
+        try {
+            await apiRequest(
+                `/api/v1/events/${encodeURIComponent(currentEventId)}/leave`,
+                { method: "POST" }
+            );
+
+            alert("You have left the event.");
+
+            // Clear the saved event session.
+            sessionStorage.removeItem("currentEventId");
+            sessionStorage.removeItem("currentUserId");
+            sessionStorage.removeItem("currentInviteCode");
+
+            // Close the dashboard and return to the main screen.
+            const dashboard = document.getElementById("event-dashboard");
+
+            if (dashboard) {
+                dashboard.hidden = true;
+            }
+
+            currentEventId = null;
+            currentEvent = null;
+
+        } catch (error) {
+            alert(`Could not leave event: ${error.message}`);
+            leaveEventButton.disabled = false;
+        }
+    });
+}

@@ -13,6 +13,11 @@ async function drawEvent(eventId, userId, repository) {
         throw new Error("Event not found.");
     }
 
+    console.log("DRAW AUTH DEBUG");
+    console.log("Organizer ID:", event.organizerId);
+    console.log("Request User ID:", userId);
+    console.log("IDs match:", event.organizerId === userId);
+
     if (event.organizerId !== userId) {
         throw new Error("Only the event organizer can start the draw.");
     }

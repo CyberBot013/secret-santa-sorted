@@ -44,42 +44,26 @@ body {
     position: relative;
     overflow: hidden;
     border-radius: 12px;
-
-    background: linear-gradient(
-        to bottom,
-        #8FAFC9,
-        #C9DCE9 70%,
-        #EEF4F8
-    );
-
+    background: linear-gradient(to bottom, #8FAFC9, #C9DCE9 70%, #EEF4F8);
     box-shadow: 0 8px 30px rgba(0,0,0,.12);
 }
-
-/* Snow falling inside scene */
 
 .scene-snow {
     position: absolute;
     inset: 0;
     z-index: 5;
     pointer-events: none;
-
     background-image:
         radial-gradient(white 1.5px, transparent 2px),
         radial-gradient(white 2px, transparent 2.5px),
         radial-gradient(rgba(255,255,255,.7) 1px, transparent 1.5px);
-
     background-size: 45px 45px, 80px 80px, 60px 60px;
-
     animation: snowfall 5s linear infinite;
 }
 
 @keyframes snowfall {
-    to {
-        background-position: 25px 120px, -20px 150px, 15px 100px;
-    }
+    to { background-position: 25px 120px, -20px 150px, 15px 100px; }
 }
-
-/* Snow-covered ground */
 
 .snow-ground {
     position: absolute;
@@ -87,17 +71,9 @@ body {
     width: 100%;
     height: 48px;
     z-index: 4;
-
-    background: linear-gradient(
-        to bottom,
-        #ffffff,
-        #E5EEF5
-    );
-
+    background: linear-gradient(to bottom, #ffffff, #E5EEF5);
     border-radius: 50% 50% 0 0 / 20% 20% 0 0;
 }
-
-/* ================= SANTA JOURNEY ================= */
 
 .sleigh-journey {
     position: absolute;
@@ -106,7 +82,6 @@ body {
     left: 0;
     bottom: 23px;
     z-index: 3;
-
     animation: journey 5s linear forwards;
 }
 
@@ -117,15 +92,9 @@ body {
 }
 
 @keyframes journey {
-    from {
-        transform: translateX(680px);
-    }
-    to {
-        transform: translateX(-440px);
-    }
+    from { transform: translateX(680px); }
+    to { transform: translateX(-440px); }
 }
-
-/* Santa's body movement */
 
 .santa-body {
     transform-box: fill-box;
@@ -137,8 +106,6 @@ body {
     from { transform: translateY(0); }
     to { transform: translateY(-4px); }
 }
-
-/* Reindeer legs */
 
 .leg-front,
 .leg-back {
@@ -155,8 +122,6 @@ body {
     from { transform: rotate(-22deg); }
     to { transform: rotate(22deg); }
 }
-
-/* Loader text */
 
 .loader-message {
     color: #344C5B;
@@ -193,13 +158,7 @@ body {
     position: fixed;
     inset: 0;
     z-index: -2;
-
-    background: radial-gradient(
-        circle at 50% 20%,
-        #245342,
-        #102C23 40%,
-        #071914
-    );
+    background: radial-gradient(circle at 50% 20%, #245342, #102C23 40%, #071914);
 }
 
 .navbar {
@@ -265,7 +224,7 @@ button {
 }
 
 .hero {
-    min-height: 100vh;
+    min-height: 12vh;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -393,8 +352,6 @@ footer {
     color: #C5D1C9;
     font-size: 13px;
 }
-
-/* Website snowfall */
 
 #website-snow {
     position: fixed;
@@ -575,5 +532,170 @@ footer {
 
     .dashboard-section {
         padding: 110px 20px 60px;
+    }
+}
+
+/* ================= GIFT WISHLISTS ================= */
+
+.wishlist-area {
+    width: 100%;
+    max-width: 1100px;
+    margin-top: 12vh;
+    display: flex;
+    flex-direction: column;
+    gap: 25px;
+    text-align: center;
+}
+
+.wishlist-heading h2 {
+    margin: -8px 0 12px;
+    color: #F4EBDD;
+    font-size: clamp(28px, 4vw, 40px);
+}
+
+.wishlist-heading > p:last-child {
+    color: #D0DAD3;
+    line-height: 1.7;
+}
+
+.wishlist-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 22px;
+    text-align: left;
+}
+
+.wishlist-panel {
+    min-width: 0;
+    padding: 26px;
+    border: 1px solid #52715E;
+    border-radius: 18px;
+    background: rgba(255,255,255,.06);
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.wishlist-panel-heading {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.wishlist-panel-heading > span {
+    font-size: 32px;
+}
+
+.wishlist-panel-heading h3,
+.recipient-name {
+    color: #E8BC73;
+    margin-bottom: 6px;
+}
+
+.wishlist-panel-heading p {
+    color: #D0DAD3;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.wishlist-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: 100%;
+}
+
+.wishlist-item {
+    padding: 14px;
+    border: 1px solid rgba(232,188,115,.25);
+    border-radius: 12px;
+    background: rgba(0,0,0,.13);
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+}
+
+.wishlist-item-details {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.wishlist-item h4 {
+    color: #F4EBDD;
+    margin-bottom: 5px;
+}
+
+.wishlist-item p {
+    color: #D0DAD3;
+    font-size: 13px;
+    line-height: 1.5;
+    margin-bottom: 7px;
+}
+
+.wishlist-item a {
+    color: #E8BC73;
+    font-size: 13px;
+}
+
+.wishlist-item-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    flex-shrink: 0;
+}
+
+.wishlist-small-btn {
+    padding: 7px 10px;
+    color: #F4EBDD;
+    background: rgba(255,255,255,.1);
+    border: 1px solid rgba(255,255,255,.18);
+    border-radius: 18px;
+}
+
+.wishlist-delete-btn {
+    color: #ffb6a9;
+}
+
+.wishlist-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.wishlist-empty,
+.wishlist-message {
+    color: #D0DAD3;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.recipient-wishlist-content {
+    min-height: 55px;
+}
+
+.wishlist-panel > button {
+    align-self: flex-start;
+}
+
+.wishlist-panel button:disabled {
+    opacity: .6;
+    cursor: wait;
+}
+
+@media (max-width: 850px) {
+    .wishlist-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 480px) {
+    .wishlist-panel {
+        padding: 20px 16px;
+    }
+
+    .wishlist-item {
+        flex-direction: column;
     }
 }
