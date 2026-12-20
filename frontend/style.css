@@ -691,3 +691,123 @@ footer {
         flex-direction: column;
     }
 }
+.wishlist-area {
+    max-width: 1180px;
+    margin-top: 8vh;
+    gap: 30px;
+}
+
+.wishlist-heading h2 {
+    margin: 0 0 12px;
+    font-size: clamp(30px, 4vw, 42px);
+    letter-spacing: -0.5px;
+}
+
+.wishlist-heading > p:last-child {
+    max-width: 650px;
+    margin: 0 auto;
+    font-size: 15px;
+}
+
+.wishlist-grid {
+    align-items: stretch;
+    gap: 24px;
+}
+
+.wishlist-panel {
+    min-height: 300px;
+    padding: 30px;
+    gap: 20px;
+    background: rgba(255, 255, 255, 0.045);
+    border: 1px solid rgba(190, 210, 195, 0.28);
+    border-radius: 20px;
+    transition: border-color 0.25s ease,
+                background 0.25s ease;
+}
+
+.wishlist-panel:hover {
+    border-color: rgba(232, 188, 115, 0.55);
+    background: rgba(255, 255, 255, 0.065);
+}
+
+.wishlist-panel-heading {
+    gap: 0;
+    align-items: flex-start;
+}
+
+.wishlist-panel-heading > span {
+    display: none;
+}
+
+.wishlist-panel-heading h3 {
+    font-size: 23px;
+    margin: 0 0 7px;
+    color: #E8BC73;
+}
+
+.wishlist-panel-heading p {
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.wishlist-empty {
+    padding: 20px;
+    border: 1px dashed rgba(232, 188, 115, 0.3);
+    border-radius: 12px;
+    background: rgba(0, 0, 0, 0.10);
+    text-align: center;
+}
+
+.wishlist-actions {
+    margin-top: auto;
+    padding-top: 10px;
+}
+
+.wishlist-panel > button {
+    margin-top: auto;
+    align-self: flex-start;
+}
+
+.recipient-wishlist-content {
+    flex: 1;
+    min-height: 55px;
+}
+
+.wishlist-message {
+    min-height: 20px;
+}
+
+.wishlist-list {
+    margin-top: 8px;
+}
+
+.wishlist-item {
+    background: rgba(0, 0, 0, 0.16);
+}
+
+@media (max-width: 850px) {
+    .wishlist-area {
+        margin-top: 6vh;
+    }
+
+    .wishlist-grid {
+        grid-template-columns: 1fr;
+        max-width: 600px;
+        width: 100%;
+        margin: 0 auto;
+    }
+
+    .wishlist-panel {
+        min-height: 250px;
+    }
+}
+
+@media (max-width: 480px) {
+    .wishlist-panel {
+        padding: 22px 18px;
+    }
+
+    .wishlist-panel-heading h3 {
+        font-size: 21px;
+    }
+}
