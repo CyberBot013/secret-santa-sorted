@@ -2,10 +2,10 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<link rel="stylesheet" href="style.css">
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Secret Santa, Sorted 🎄</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="style.css">
+    <title>Secret Santa, Sorted</title>
 </head>
 <body>
 
@@ -60,7 +60,7 @@
 <canvas id="website-snow"></canvas>
 
 <header class="navbar">
-    <div class="logo">🎄 Secret Santa, Sorted</div>
+    <div class="logo">Secret Santa, Sorted</div>
     <nav>
         <a href="#home">Home</a>
     </nav>
@@ -71,14 +71,14 @@
 </header>
 
 <section class="hero" id="home">
-    <p class="tagline">✨ A LITTLE MAGIC, A LOT OF GIVING ✨</p>
+    <p class="tagline">A LITTLE MAGIC, A LOT OF GIVING</p>
     <h1>Make Christmas<br><span>Magical Again.</span></h1>
     <p class="hero-description">
         Bring your friends together, exchange gifts,
         and create unforgettable Christmas memories.
     </p>
     <div class="hero-buttons">
-        <button class="primary-btn" id="create-event-btn">🎁 Create an Event</button>
+        <button class="primary-btn" id="create-event-btn">Create an Event</button>
         <button class="secondary-btn" id="join-event-btn">Join an Event</button>
     </div>
     <p class="hero-footer">Made for friends, families and festive surprises.</p>
@@ -86,7 +86,7 @@
 
 <section class="dashboard-section" id="dashboard" hidden>
     <div class="dashboard-heading">
-        <p class="section-label">🎄 YOUR SECRET SANTA EVENT</p>
+        <p class="section-label">YOUR SECRET SANTA EVENT</p>
         <h2 id="dashboard-event-name">Your Event</h2>
         <p id="dashboard-event-meta">Your Christmas exchange starts here.</p>
         <span class="dashboard-status" id="dashboard-status">OPEN</span>
@@ -100,7 +100,7 @@
 
     <div class="dashboard-grid">
         <div class="dashboard-card">
-            <span>👥</span>
+            <span>Participants</span>
             <h3>Participants</h3>
             <p id="participant-count">Loading participants...</p>
             <ul id="participant-list"></ul>
@@ -109,15 +109,15 @@
         </div>
 
         <div class="dashboard-card">
-            <span>🎲</span>
+            <span>Draw</span>
             <h3>Secret Santa Draw</h3>
             <p>Ready to find out who gives a gift to whom?</p>
-            <button class="primary-btn" id="start-draw-btn">Start the Draw 🎁</button>
+            <button class="primary-btn" id="start-draw-btn">Start the Draw</button>
             <p id="draw-message" aria-live="polite"></p>
         </div>
 
         <div class="dashboard-card">
-            <span>🤫</span>
+            <span>Assignment</span>
             <h3>Your Secret Assignment</h3>
             <p>Your recipient is waiting to be revealed.</p>
             <button class="primary-btn" id="reveal-assignment-btn">Reveal My Recipient</button>
@@ -135,7 +135,7 @@
         <div class="wishlist-grid">
             <div class="wishlist-panel">
                 <div class="wishlist-panel-heading">
-                    <span>🎁</span>
+                    <span>Wishlist</span>
                     <div>
                         <h3>My Wishlist</h3>
                         <p>Things your Secret Santa can choose from.</p>
@@ -145,7 +145,7 @@
                     <li class="wishlist-empty">Loading your wishlist...</li>
                 </ul>
                 <div class="wishlist-actions">
-                    <button class="primary-btn" id="add-wishlist-item-btn">＋ Add an item</button>
+                    <button class="primary-btn" id="add-wishlist-item-btn">Add an item</button>
                     <button class="secondary-btn" id="refresh-wishlist-btn">Refresh</button>
                 </div>
                 <p id="my-wishlist-message" class="wishlist-message" aria-live="polite"></p>
@@ -153,7 +153,7 @@
 
             <div class="wishlist-panel">
                 <div class="wishlist-panel-heading">
-                    <span>🤫</span>
+                    <span>Recipient</span>
                     <div>
                         <h3>Your Recipient's Wishlist</h3>
                         <p>Only available after the Secret Santa draw.</p>
@@ -168,14 +168,15 @@
         </div>
     </section>
 
-    <button class="secondary-btn" id="close-dashboard-btn">← Back to Home</button>
+    <button class="secondary-btn" id="close-dashboard-btn">Back to Home</button>
 </section>
 
 <footer>
-    <p>Made with ❤️ and Christmas magic.</p>
+    <p>Made with care and Christmas magic.</p>
     <p>© 2026 Secret Santa, Sorted</p>
 </footer>
 
 <script type="module" src="script.js"></script>
 </body>
 </html>
+```

@@ -15,8 +15,6 @@ body {
     overflow-x: hidden;
 }
 
-/* ================= LOADER ================= */
-
 #loader {
     position: fixed;
     inset: 0;
@@ -151,8 +149,6 @@ body {
 @keyframes progress {
     to { width: 100%; }
 }
-
-/* ================= WEBSITE ================= */
 
 .background {
     position: fixed;
@@ -407,8 +403,6 @@ footer {
     }
 }
 
-/* ================= EVENT DASHBOARD ================= */
-
 .dashboard-section[hidden] {
     display: none !important;
 }
@@ -534,8 +528,6 @@ footer {
         padding: 110px 20px 60px;
     }
 }
-
-/* ================= GIFT WISHLISTS ================= */
 
 .wishlist-area {
     width: 100%;

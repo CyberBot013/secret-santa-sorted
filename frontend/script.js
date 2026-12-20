@@ -10,10 +10,6 @@ import {
     signOut
 } from "aws-amplify/auth";
 
-// ================================================
-// COGNITO CONFIGURATION
-// ================================================
-
 Amplify.configure({
     Auth: {
         Cognito: {
@@ -32,19 +28,11 @@ Amplify.configure({
     }
 });
 
-// ================================================
-// APPLICATION STATE
-// ================================================
-
 let currentUserId = null;
 let currentEventId = null;
 let currentEvent = null;
 let currentInviteCode = null;
 let restoringDashboard = false;
-
-// ================================================
-// AUTHENTICATED API HELPER
-// ================================================
 
 async function authenticatedFetch(endpoint, options = {}) {
     const session = await fetchAuthSession();
@@ -82,10 +70,6 @@ async function apiRequest(endpoint, options = {}) {
 
     return result.data;
 }
-
-// ================================================
-// CUSTOM FESTIVE FORM MODAL
-// ================================================
 
 function installCustomFormModalStyles() {
     if (document.getElementById("ss-custom-form-styles")) return;
@@ -421,10 +405,6 @@ function showCustomFormModal({ title, description, fields }) {
     });
 }
 
-// ================================================
-// DASHBOARD HELPERS
-// ================================================
-
 function showDashboard() {
     const dashboard = document.getElementById("dashboard");
     if (!dashboard) return;
@@ -468,7 +448,6 @@ function updateDashboardDetails(data, inviteCode) {
 
     if (code) currentInviteCode = code;
 
-    // Show the Leave Event button only to non-organizers.
     const leaveButton = document.getElementById("leave-event-btn");
 
     if (leaveButton) {
@@ -535,8 +514,6 @@ async function loadParticipants() {
             nameSpan.textContent = `${name}${role}`;
             item.appendChild(nameSpan);
 
-            // Only the organizer can remove other participants.
-            // The organizer cannot remove themselves.
             if (
                 isOrganizer &&
                 participant.userId &&
@@ -632,10 +609,6 @@ async function restorePreviousEvent() {
     }
 }
 
-// ================================================
-// GET CURRENT USER
-// ================================================
-
 async function ensureSignedIn() {
     try {
         const user = await getCurrentUser();
@@ -649,10 +622,6 @@ async function ensureSignedIn() {
         return null;
     }
 }
-
-// ================================================
-// CREATE EVENT
-// ================================================
 
 document.getElementById("create-event-btn")?.addEventListener(
     "click",
@@ -733,10 +702,6 @@ document.getElementById("create-event-btn")?.addEventListener(
     }
 );
 
-// ================================================
-// JOIN EVENT
-// ================================================
-
 document.getElementById("join-event-btn")?.addEventListener(
     "click",
     async () => {
@@ -796,18 +761,10 @@ document.getElementById("join-event-btn")?.addEventListener(
     }
 );
 
-// ================================================
-// REFRESH PARTICIPANTS
-// ================================================
-
 document.getElementById("refresh-participants-btn")
     ?.addEventListener("click", async () => {
         await loadParticipants();
     });
-
-// ================================================
-// START SECRET SANTA DRAW
-// ================================================
 
 document.getElementById("start-draw-btn")
     ?.addEventListener("click", async () => {
@@ -854,10 +811,6 @@ document.getElementById("start-draw-btn")
             button.textContent = "Start the Draw 🎁";
         }
     });
-
-// ================================================
-// GIFT WISHLISTS
-// ================================================
 
 function wishlistEndpoint(suffix = "") {
     return `/api/v1/events/${encodeURIComponent(currentEventId)}/wishlist${suffix}`;
@@ -1123,10 +1076,6 @@ document.getElementById("refresh-wishlist-btn")
 document.getElementById("view-recipient-wishlist-btn")
     ?.addEventListener("click", loadRecipientWishlist);
 
-// ================================================
-// REVEAL PRIVATE ASSIGNMENT
-// ================================================
-
 document.getElementById("reveal-assignment-btn")
     ?.addEventListener("click", async () => {
         if (!currentEventId) return;
@@ -1160,10 +1109,6 @@ document.getElementById("reveal-assignment-btn")
         }
     });
 
-// ================================================
-// CLOSE DASHBOARD
-// ================================================
-
 document.getElementById("close-dashboard-btn")
     ?.addEventListener("click", () => {
         const dashboard = document.getElementById("dashboard");
@@ -1185,10 +1130,6 @@ document.getElementById("close-dashboard-btn")
             behavior: "smooth"
         });
     });
-
-// ================================================
-// AUTHENTICATION UI
-// ================================================
 
 async function updateAuthUI() {
     const navButtons = document.querySelector(".nav-buttons");
@@ -1265,10 +1206,6 @@ async function updateAuthUI() {
     }
 }
 
-// ================================================
-// AUTHENTICATION EVENTS
-// ================================================
-
 Hub.listen("auth", ({ payload }) => {
     if (
         payload.event === "signedIn" ||
@@ -1294,10 +1231,6 @@ document.addEventListener("visibilitychange", () => {
     }
 });
 
-// ================================================
-// LOADER
-// ================================================
-
 window.addEventListener("load", () => {
     const loader = document.getElementById("loader");
 
@@ -1307,10 +1240,6 @@ window.addEventListener("load", () => {
         }, 5200);
     }
 });
-
-// ================================================
-// SNOWFALL
-// ================================================
 
 const canvas = document.getElementById("website-snow");
 
@@ -1380,10 +1309,6 @@ if (canvas) {
     animateSnow();
 }
 
-// ================================================
-// LOGIN
-// ================================================
-
 document.querySelector(".login-btn")?.addEventListener(
     "click",
     async () => {
@@ -1401,10 +1326,6 @@ document.querySelector(".login-btn")?.addEventListener(
     }
 );
 
-// ================================================
-// SIGNUP
-// ================================================
-
 document.querySelector(".signup-btn")?.addEventListener(
     "click",
     async () => {
@@ -1421,6 +1342,7 @@ document.querySelector(".signup-btn")?.addEventListener(
         }
     }
 );
+
 const leaveEventButton = document.getElementById("leave-event-btn");
 
 if (leaveEventButton) {
@@ -1451,12 +1373,10 @@ if (leaveEventButton) {
 
             alert("You have left the event.");
 
-            // Clear the saved event session.
             sessionStorage.removeItem("currentEventId");
             sessionStorage.removeItem("currentUserId");
             sessionStorage.removeItem("currentInviteCode");
 
-            // Close the dashboard and return to the main screen.
             const dashboard = document.getElementById("event-dashboard");
 
             if (dashboard) {
